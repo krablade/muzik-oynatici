@@ -150,7 +150,7 @@ function cover(n){
  return cv[n]=`url(data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' shape-rendering='crispEdges'>${s}</svg>`).replace(/'/g,'%27')})`;
 }
 function openDB(){return new Promise((res,rej)=>{const r=indexedDB.open('mp3p',2);r.onupgradeneeded=()=>{['songs','blobs','lists','stats'].forEach(n=>{if(!r.result.objectStoreNames.contains(n))r.result.createObjectStore(n,{keyPath:'id'})})};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
-function tx(s,m,f){return new Promise(res=>{if(!db)return res();try{const t=db.transaction(s,m);const r=f(t.objectStore(s));t.oncomplete=()=>res(r&&r.result);t.onerror=()=>res()}catch(e){res()}})}
+function tx(s,m,f){return new Promise((res,rej)=>{if(!db)return rej(new Error('db yok'));try{const t=db.transaction(s,m);const r=f(t.objectStore(s));t.oncomplete=()=>res(r&&r.result!==undefined?r.result:true);t.onerror=()=>rej(t.error||new Error('tx hatasi'));t.onabort=()=>rej(t.error||new Error('tx iptal'))}catch(e){rej(e)}})}
 const saveList=l=>tx('lists','readwrite',o=>o.put(l));
 
 function render(){
@@ -323,22 +323,41 @@ sk.oninput=()=>{seeking=true;fill()};sk.onchange=()=>{if(au.duration)au.currentT
 if('mediaSession' in navigator){const ms=navigator.mediaSession;
  [['play',()=>au.play()],['pause',()=>au.pause()],['nexttrack',next],['previoustrack',prev],['seekto',d=>{au.currentTime=d.seekTime}]].forEach(([a,f])=>{try{ms.setActionHandler(a,f)}catch(e){}})}
 
+let adding=false;
 $('#fi').onchange=async e=>{
  const files=[...e.target.files];e.target.value='';
- if(!files.length)return;
+ if(!files.length||adding)return;
  if(!db){sheet('<h3>Kaydedilemedi</h3><div class="note">Tarayıcı depolaması açılamadı. Gizli sekmede çalışıyorsan ya da depolama izni kapalıysa şarkılar kalıcı olarak kaydedilemez.</div><button class="btn" data-a="close">Tamam</button>');return}
- let ok=0,fail=0;const names=new Set(songs.map(s=>s.name));
- for(const f of files){
-  let name=f.name.replace(/\.[^.]+$/,'');
-  if(names.has(name))name=name+' ('+(Date.now().toString(36).slice(-4))+')';
-  const id=uid(),s={id,name,added:Date.now()};
-  const a=await tx('blobs','readwrite',o=>o.put({id,blob:f}));
-  const b=await tx('songs','readwrite',o=>o.put(s));
-  if(a===undefined&&b===undefined){songs.push(s);names.add(name);ok++}else fail++;
- }
+ adding=true;let ok=0,quit=null;const names=new Set(songs.map(s=>s.name));
+ // Ekran uyumasin: iOS arka planda yazmayi iptal edebiliyor.
+ let lock=null;try{if('wakeLock' in navigator)lock=await navigator.wakeLock.request('screen')}catch(err){}
+ try{
+  for(const f of files){
+   let name=f.name.replace(/\.[^.]+$/,'');
+   if(names.has(name))name=name+' ('+(Date.now().toString(36).slice(-4))+')';
+   const id=uid(),s={id,name,added:Date.now()};
+   try{
+    await tx('blobs','readwrite',o=>o.put({id,blob:f}));
+    await tx('songs','readwrite',o=>o.put(s));
+    songs.push(s);names.add(name);ok++;
+   }catch(err){
+    quit=err;
+    break;
+   }
+  }
+ }finally{adding=false;if(lock&&lock.release)try{lock.release()}catch(err){}}
  songs.sort((a,b)=>a.name.localeCompare(b.name,'tr'));
  render();
- if(fail)sheet('<h3>'+ok+' şarkı eklendi</h3><div class="note">'+fail+' dosya kaydedilemedi. Depolama alanı dolmuş olabilir; gereksiz şarkıları silip tekrar dene.</div><button class="btn" data-a="close">Tamam</button>');
+ if(quit){
+  const e2=quit,boyut=f=>f.size<1048576?(f.size/1024).toFixed(0)+' KB':(f.size/1048576).toFixed(1)+' MB';
+  let mis='';
+  if(e2&&e2.name==='QuotaExceededError')mis='Depolama alanı doldu. Kütüphaneden gereksiz şarkıları silip tekrar dene.';
+  else if(e2&&/abort|iptal|transaction/i.test(e2.name+''+e2.message))mis='Yazma işlemi yarıda kesildi. Bu genelde ekran kilitlenince ya da uygulama arka plana atılınca olur. Uygulamayı ön planda tutup tekrar dene.';
+  else mis='Hata: '+((e2&&e2.name)||'bilinmeyen')+' — '+((e2&&e2.message)||'');
+  sheet('<h3>'+(ok?ok+' şarkı eklendi.':'Hiç şarkı eklenemedi.')+'</h3><div class="note">'+esc(mis)+'</div><div class="note">Son dosya: '+esc(files[ok]?files[ok].name:'')+' · '+esc(files[ok]?boyut(files[ok]):'')+' · Kütüphanede '+songs.length+' şarkı.</div><button class="btn" data-a="close">Tamam</button>');
+ }else if(ok===0){
+  sheet('<h3>Hiç şarkı eklenemedi</h3><div class="note">Seçilen dosyalar okunamadı ya da ses dosyası değil. Son dosya: '+esc(files[files.length-1].name)+'</div><button class="btn" data-a="close">Tamam</button>');
+ }
 };
 
 document.addEventListener('click',async e=>{
