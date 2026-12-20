@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <title>Müzik</title>
-<meta name="claude:search" content="Telefonda çalışan sade bir MP3 oynatıcı. Dosyalardan şarkı ekler, oynatma listeleri oluşturur, mini ve tam ekran oynatıcı ile kilit ekranı kontrolleri sunar. Sakin, lo-fi pixel art görünümlü, koyu mor tonlu bir müzik çalar.">
+<meta name="claude:search" content="Telefonda çalışan sade bir MP3 oynatıcı. Dosyalardan şarkı ekler, oynatma listeleri oluşturur, mini ve tam ekran oynatıcı ile kilit ekranı kontrolleri sunar. Sakin, koyu mor tonlu bir müzik çalar: üstte büyük pixel art kapak ve çalma kontrolleri, altında şarkı listesi. Her şarkıya otomatik pixel art kapak üretir.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Müzik">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#1d1233">
-<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#fff;--fg:#111;--mut:#8a8a90;--card:#f2f2f6;--acc:#ff2d55;--line:#e3e3e8;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#000;--fg:#f5f5f7;--mut:#8e8e93;--card:#1c1c1e;--line:#2c2c2e;color-scheme:dark}}
@@ -101,20 +101,69 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;heigh
 .card .it.r{color:#ff7b7b}
 .card .btns{background:var(--card)}
 .card input[type=text]{border:3px solid var(--ink);border-radius:0;font-size:24px;background:var(--bg)}
+:root:root:root{--bg:#140b27;--fg:#ece4ff;--mut:#7f64c4;--card:#1f1440;--acc:#a77bf0;--line:#33235c}
+body,button,input{font-family:'JetBrains Mono',ui-monospace,Menlo,monospace}
+body{font-size:15px;background:radial-gradient(ellipse at 50% 0,#2a1a55,transparent 65%),var(--bg)}
+header{order:0;padding:10px 18px 0}
+#full{order:1}main{order:2;min-height:0}#mini{order:3}nav{order:4}
+body.lib #mini{display:none!important}
+h1{font:600 20px 'JetBrains Mono',monospace;color:var(--fg);text-shadow:none}
+h1:empty{display:none}
+.ic,.btn{border:0;border-radius:14px;box-shadow:none}
+.ic{margin-left:auto;background:var(--card);color:var(--acc);font-size:24px}
+.btn{background:var(--acc);color:#160b30;font-size:14px;padding:10px 14px;font-weight:600}
+.btn.g{background:var(--card);color:var(--fg)}
+.btn:active,.ic:active{transform:scale(.96);box-shadow:none}
+.row{border-bottom:0;padding:8px 10px;border-radius:14px}
+.row.on{background:#2b1b57}
+.row .t{font-size:15px}
+.row.on .t{color:var(--fg);font-weight:500}
+.row.on .t::before{content:none}
+.row small{font-size:12px;color:var(--mut)}
+.art{border:0;border-radius:8px;box-shadow:none;width:48px;height:48px}
+.more{font-size:22px}
+.empty{font-size:14px}
+.lc{border:1px solid var(--line);border-radius:20px;background:rgba(31,20,64,.55);padding:6px}
+.eq{width:18px;height:18px;flex:none;background:linear-gradient(var(--acc),var(--acc)) 0 100%/4px 40% no-repeat,linear-gradient(var(--acc),var(--acc)) 7px 100%/4px 80% no-repeat,linear-gradient(var(--acc),var(--acc)) 14px 100%/4px 60% no-repeat;animation:eq 1s steps(4) infinite}
+@keyframes eq{50%{background-size:4px 90%,4px 30%,4px 100%}}
+#full{position:static;inset:auto;z-index:auto;background:none;padding:2px 22px 6px}
+#full.on{display:flex}
+#full .big{width:min(56vw,240px);margin:0 0 12px;border-radius:22px;border:1px solid var(--line);box-shadow:0 12px 40px rgba(0,0,0,.5);animation:none}
+#ft{font-size:17px;font-weight:500;color:var(--fg);text-shadow:none}
+#fa{align-self:stretch;text-align:center;color:var(--mut);font-size:13px;margin:2px 0 4px}
+#full input[type=range]{margin:8px 0 2px}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border:0;border-radius:3px;background:var(--line)}
+input[type=range]::-webkit-slider-thumb{width:14px;height:14px;margin-top:-4px;border:0;border-radius:50%;background:var(--acc)}
+.tm{font-size:12px;color:var(--mut)}
+.ctl{gap:0;justify-content:space-between;align-self:stretch;margin:4px 0 0}
+.ctl button{font-size:20px;color:var(--mut);text-shadow:none;width:46px;height:46px}
+.ctl button.on{color:var(--acc)}
+.ctl .pp{width:62px;height:62px;border-radius:50%;background:#3a2670;color:var(--fg);font-size:24px}
+#mini{border:1px solid var(--line);border-radius:16px;box-shadow:none;background:var(--card)}
+#mini .t{font-size:14px}
+#mini button.p{font-size:20px;color:var(--acc)}
+nav{border-top:1px solid var(--line);background:transparent}
+nav button{font-size:12px}
+nav button b{font-size:22px}
+nav button.on{color:var(--acc);box-shadow:inset 0 -2px 0 var(--acc)}
+.card{border-top:1px solid var(--line);border-radius:22px 22px 0 0;background:#1a1036}
+.card h3{font:600 16px 'JetBrains Mono',monospace;color:var(--fg)}
+.card .it{font-size:15px;border-bottom:1px solid var(--line)}
+.card .btns{background:#1a1036}
+.card input[type=text]{border:1px solid var(--line);border-radius:12px;font-size:15px}
 </style>
 </head>
 <body>
 <header><h1 id="ttl"></h1><button class="ic" data-a="add" aria-label="Şarkı ekle">＋</button></header>
 <main id="main"></main>
-<div id="mini"><div class="art">♪</div><button class="t" id="mt" data-a="full"></button><button class="p" data-a="pp" id="mp">►</button><button class="p" data-a="next">»</button></div>
+<div id="mini"><div class="art" id="mc">♪</div><button class="t" id="mt" data-a="full"></button><button class="p" data-a="pp" id="mp">►</button><button class="p" data-a="next">»</button></div>
 <nav><button data-a="tab:lib" id="n-lib"><b>♫</b>Kütüphane</button><button data-a="tab:lists" id="n-lists"><b>☰</b>Listeler</button></nav>
 <div id="full">
-<button class="cl" data-a="closefull">⌄</button>
-<div class="big">♪</div>
-<div id="ft"></div>
+<div class="big" id="cv">♪</div>
+<div id="ft"></div><div id="fa"></div>
 <input type="range" id="sk" min="0" max="1000" value="0">
 <div class="tm"><span id="t1">0:00</span><span id="t2">0:00</span></div>
-<div class="ctl"><button data-a="prev">«</button><button class="pp" data-a="pp" id="fp">►</button><button data-a="next">»</button></div>
+<div class="ctl"><button data-a="shuf" id="bsh">⇄</button><button data-a="prev">|◄</button><button class="pp" data-a="pp" id="fp">►</button><button data-a="next">►|</button><button data-a="rep" id="brp">↻</button></div>
 </div>
 <div id="sh"></div>
 <input type="file" id="fi" accept="audio/*,.mp3" multiple hidden>
@@ -125,6 +174,23 @@ let db=null,songs=[],lists=[],view='lib',q=[],qi=-1,pend=null,url=null,sel=null,
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const fmt=s=>{s=Math.floor(s||0);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+let shuf=false,rep=0;
+const PAL=[['#1a1033','#2b1b4d','#55307a','#a8507f','#ffe9a8'],['#0f1b33','#1d3557','#3a6ea5','#e08fb0','#fff3c4'],['#241033','#4a1d5c','#8a2f6a','#ff8c6b','#ffd98a'],['#0e1f2b','#17384a','#2f6f73','#7fd1b9','#e6fff3'],['#2a1020','#5a1e3a','#a53d4c','#ff9b5e','#ffe0a3'],['#1b1b3a','#2e2e66','#5a4fa2','#9b8cf0','#f1e9ff']],cv={};
+const parse=n=>{const i=n.indexOf(' - ');return i>0?[n.slice(0,i),n.slice(i+3)]:['',n]};
+function cover(n){
+ if(cv[n])return cv[n];
+ let h=0;for(const c of n)h=(h*31+c.charCodeAt(0))>>>0;
+ const p=PAL[h%PAL.length],r=()=>(h=(h*1664525+1013904223)>>>0)/4294967296,R=(x,y,w,hh,f)=>`<rect x='${x}' y='${y}' width='${w}' height='${hh}' fill='${f}'/>`;
+ let s=R(0,0,32,32,p[0])+R(0,7,32,25,p[1])+R(0,13,32,19,p[2])+R(0,19,32,13,p[3]);
+ const mx=3+(r()*22|0),my=3+(r()*6|0);
+ s+=R(mx+1,my,3,1,p[4])+R(mx,my+1,5,3,p[4])+R(mx+1,my+4,3,1,p[4]);
+ for(let i=0;i<9;i++)s+=R(r()*32|0,r()*10|0,1,1,'#fff');
+ for(let x=0;x<32;){const w=2+(r()*3|0),b=4+(r()*9|0);
+  if(r()>.2){s+=R(x,32-b,w,b,'#150a26');if(w>2&&r()>.4)s+=R(x+1,32-b+2,1,1,'#ffd98a')}
+  x+=w}
+ s+=R(0,30,32,2,'#0e0619');
+ return cv[n]=`url(data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' shape-rendering='crispEdges'>${s}</svg>`).replace(/'/g,'%27')})`;
+}
 function openDB(){return new Promise((res,rej)=>{const r=indexedDB.open('mp3p',1);r.onupgradeneeded=()=>{['songs','blobs','lists'].forEach(n=>r.result.createObjectStore(n,{keyPath:'id'}))};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
 function tx(s,m,f){return new Promise(res=>{if(!db)return res();try{const t=db.transaction(s,m);const r=f(t.objectStore(s));t.oncomplete=()=>res(r&&r.result);t.onerror=()=>res()}catch(e){res()}})}
 const saveList=l=>tx('lists','readwrite',o=>o.put(l));
@@ -132,18 +198,18 @@ const byId=id=>songs.find(s=>s.id===id);
 function ctxIds(){if(view.list){const l=lists.find(x=>x.id===view.list);return l?l.ids.filter(byId):[]}return songs.map(s=>s.id)}
 
 function render(){
- const m=$('#main');
+ const m=$('#main');document.body.classList.toggle('lib',view==='lib');$('#full').classList.toggle('on',view==='lib');
  $('#n-lib').classList.toggle('on',view==='lib'||!!(view.list&&0));
  $('#n-lists').classList.toggle('on',view!=='lib');
  const cur=q[qi];
- const row=(s,i,extra)=>sel?`<div class="row"><button class="t" data-a="tog:${s.id}">${sel.has(s.id)?'◉':'○'}  ${esc(s.name)}</button></div>`:`<div class="row${s.id===cur?' on':''}"><div class="art">♪</div><button class="t" data-a="play:${i}">${esc(s.name)}${extra||''}</button><button class="more" data-a="more:${s.id}">⋯</button></div>`;
+ const row=(s,i,extra)=>sel?`<div class="row"><button class="t" data-a="tog:${s.id}">${sel.has(s.id)?'◉':'○'}  ${esc(s.name)}</button></div>`:`<div class="row${s.id===cur?' on':''}"><div class="art" style="background-image:${cover(s.name)}">♪</div><button class="t" data-a="play:${i}">${esc(parse(s.name)[1])}${extra||''}<small>${esc(parse(s.name)[0])}</small></button>${s.id===cur?'<i class="eq"></i>':''}<button class="more" data-a="more:${s.id}">⋯</button></div>`;
  if(view==='lib'){
-  $('#ttl').textContent='Kütüphane';
+  $('#ttl').textContent='';
   const tb=!songs.length?'':sel?`<div class="btns"><button class="btn g" data-a="selall">Tümü</button><button class="btn" data-a="selgo">Listeye ekle (${sel.size})</button><button class="btn g" data-a="selx">İptal</button></div>`:'<div class="btns"><button class="btn g" data-a="selon">Seç</button></div>';
-  m.innerHTML=songs.length?tb+songs.map((s,i)=>row(s,i)).join(''):'<div class="empty">Henüz şarkı yok.<br>Sağ üstteki ＋ ile Dosyalar’dan<br>MP3 seçerek ekleyebilirsin.</div>';
+  m.innerHTML=songs.length?tb+'<div class="lc">'+songs.map((s,i)=>row(s,i)).join('')+'</div>':'<div class="empty">Henüz şarkı yok.<br>Sağ üstteki ＋ ile Dosyalar’dan<br>MP3 seçerek ekleyebilirsin.</div>';
  }else if(view==='lists'){
   $('#ttl').textContent='Listeler';
-  m.innerHTML=`<div class="btns"><button class="btn" data-a="newlist">Yeni liste</button></div>`+(lists.length?lists.map(l=>`<div class="row"><div class="art">☰</div><button class="t" data-a="openlist:${l.id}">${esc(l.name)}<small>${l.ids.filter(byId).length} şarkı</small></button></div>`).join(''):'<div class="empty">Henüz oynatma listen yok.</div>');
+  m.innerHTML=`<div class="btns"><button class="btn" data-a="newlist">Yeni liste</button></div>`+(lists.length?lists.map(l=>`<div class="row"><div class="art" style="background-image:${cover(l.name)}">☰</div><button class="t" data-a="openlist:${l.id}">${esc(l.name)}<small>${l.ids.filter(byId).length} şarkı</small></button></div>`).join(''):'<div class="empty">Henüz oynatma listen yok.</div>');
  }else{
   const l=lists.find(x=>x.id===view.list);if(!l){view='lists';return render()}
   $('#ttl').textContent=l.name;
@@ -168,16 +234,16 @@ async function load(){
  if(url)URL.revokeObjectURL(url);
  url=URL.createObjectURL(b.blob);au.src=url;
  try{await au.play()}catch(e){}
- $('#mini').classList.add('on');$('#mt').textContent=s.name;$('#ft').textContent=s.name;
- if('mediaSession' in navigator)navigator.mediaSession.metadata=new MediaMetadata({title:s.name,artist:'Müzik'});
+ const [ar,ti]=parse(s.name),cvr=cover(s.name);$('#mini').classList.add('on');$('#mt').textContent=ti;$('#ft').textContent=ti;$('#fa').textContent=ar;$('#cv').style.backgroundImage=cvr;$('#mc').style.backgroundImage=cvr;
+ if('mediaSession' in navigator)navigator.mediaSession.metadata=new MediaMetadata({title:ti,artist:ar||'Müzik'});
  render();
 }
 function play(i){q=ctxIds();if(!q.length)return;qi=Math.max(0,Math.min(i,q.length-1));load()}
-const next=()=>{if(!q.length)return;qi=(qi+1)%q.length;load()};
+const next=()=>{if(!q.length)return;qi=shuf&&q.length>1?(()=>{let j;do j=Math.random()*q.length|0;while(j===qi);return j})():(qi+1)%q.length;load()};
 const prev=()=>{if(!q.length)return;if(au.currentTime>3){au.currentTime=0;return}qi=(qi-1+q.length)%q.length;load()};
 const pp=()=>{if(!au.src)return;au.paused?au.play():au.pause()};
 function icons(){const t=au.paused?'►':'❚❚';$('#mp').textContent=t;$('#fp').textContent=t;if('mediaSession' in navigator)navigator.mediaSession.playbackState=au.paused?'paused':'playing'}
-au.onplay=au.onpause=icons;au.onended=next;
+au.onplay=au.onpause=icons;au.onended=()=>{if(rep===2){au.currentTime=0;au.play()}else if(!rep&&!shuf&&qi===q.length-1){icons()}else next()};
 au.ontimeupdate=()=>{const d=au.duration||0;$('#t1').textContent=fmt(au.currentTime);$('#t2').textContent=fmt(d);if(!seeking&&d)$('#sk').value=au.currentTime/d*1000;
  try{if(d)navigator.mediaSession.setPositionState({duration:d,position:au.currentTime,playbackRate:1})}catch(e){}};
 let seeking=false;const sk=$('#sk');
@@ -204,8 +270,9 @@ document.addEventListener('click',async e=>{
  else if(a==='tab'){sel=null;view=v;render()}
  else if(a==='play'){play(+v)}
  else if(a==='pp')pp();else if(a==='next')next();else if(a==='prev')prev();
- else if(a==='full')$('#full').classList.add('on');
- else if(a==='closefull')$('#full').classList.remove('on');
+ else if(a==='shuf'){shuf=!shuf;$('#bsh').classList.toggle('on',shuf)}
+ else if(a==='rep'){rep=(rep+1)%3;const b=$('#brp');b.classList.toggle('on',rep>0);b.textContent=rep===2?'↻¹':'↻'}
+ else if(a==='full'){sel=null;view='lib';render()}
  else if(a==='openlist'){view={list:v};render()}
  else if(a==='newlist'){sheet('<h3>Yeni liste</h3><input type="text" id="ln" placeholder="Liste adı" maxlength="60"><button class="btn" data-a="savelist">Kaydet</button>');setTimeout(()=>$('#ln')&&$('#ln').focus(),50)}
  else if(a==='savelist'){
