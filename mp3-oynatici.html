@@ -172,7 +172,7 @@ function render(){
  const bar=$('#ibar');
  if(bar&&!bar.dataset.built){
   bar.dataset.built='1';
-  bar.innerHTML=`<div class="sbox" id="sbox"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4.3-4.3"/></svg><input type="search" id="sq" placeholder="Şarkı veya sanatçı ara" autocomplete="off" enterkeyhint="search"><span class="cnt" id="scnt"></span><button class="clr" data-a="sclr" aria-label="Temizle">×</button></div>`;
+  bar.innerHTML=`<div class="sbox" id="sbox"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4.3-4.3"/></svg><input type="text" id="sq" placeholder="Şarkı veya sanatçı ara" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="search" inputmode="search"><span class="cnt" id="scnt"></span><button class="clr" data-a="sclr" aria-label="Temizle">×</button></div>`;
  }
  // kutuyu guncelle (yeniden olusturmadan — klavye kapanmasin)
  const sb=$('#sbox'),sq0=$('#sq'),cnt0=$('#scnt');
