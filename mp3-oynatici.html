@@ -87,6 +87,27 @@ body.set header.hs{display:flex}
 #set{display:none}
 body.set #set{display:block}
 body.set #full,body.set #lib{display:none}
+/* --- EQ sayfasi --- */
+.navrow{display:flex;align-items:center;gap:10px;width:100%;padding:14px 4px;border-bottom:1px solid var(--line);font-size:15px;text-align:left}
+.navrow .ar{color:var(--mut);font-size:18px;flex:none;margin-left:auto}
+.navrow small{display:block;color:var(--mut);font-size:12px;margin-top:2px}
+#eqp{display:none}
+body.eq #eqp{display:block}
+body.eq header.hl,body.eq header.hs{display:none}
+body.eq #full,body.eq #lib,body.eq #set{display:none}
+body.eq nav{display:none}
+.eqhead{display:flex;align-items:center;justify-content:space-between;padding:10px 18px 4px}
+.eqband{margin:18px 0 6px}
+.eqband .top{display:flex;justify-content:space-between;align-items:baseline;margin:0 4px 2px}
+.eqband .top b{font-size:14px;font-weight:600}
+.eqband .top span{color:var(--mut);font-size:13px;font-variant-numeric:tabular-nums}
+.eqband input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:28px;background:transparent;margin:0}
+.eqband input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(90deg,var(--line) 0%,var(--acc) 50%,var(--line) 100%)}
+.eqband input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;margin-top:-8px;border-radius:50%;background:var(--acc);border:2px solid #111}
+.eqband .ends{display:flex;justify-content:space-between;color:var(--mut);font-size:11px;margin:0 4px}
+.eqfan{display:flex;align-items:flex-end;justify-content:space-between;gap:6px;height:46px;margin:20px 8px 4px}
+.eqfan i{flex:1;background:var(--line);border-radius:2px 2px 0 0;transition:height .12s linear}
+.eqfan i.on{background:var(--acc)}
 nav{display:flex;border-top:1px solid var(--line);background:rgba(14,14,16,.6)}
 nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 0 6px;font-size:11px;color:var(--mut)}
 nav button.on{color:var(--fg)}
@@ -124,6 +145,16 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stro
 <div id="set"></div>
 </main>
 <div id="mini"><div class="art" id="mc"></div><button class="t" id="mt" data-a="top"></button><button class="p" data-a="pp" id="mp"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></button><button class="p" data-a="next"><svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button></div>
+<section id="eqp">
+<div class="eqhead"><button class="btn g" data-a="eqback">‹ Geri</button><h1>EQ ayarı</h1><button class="btn g" data-a="eqreset">Sıfırla</button></div>
+<div style="padding:0 18px 24px">
+<div class="eqfan" id="eqfan"><i></i><i></i><i></i><i></i><i></i></div>
+<div class="note" id="eqinfo"></div>
+<div class="sec" style="margin-top:6px"><h2>Hazır ayarlar</h2><div class="acts" id="eqpre"><button class="btn g" data-a="eqp:flat">Düz</button><button class="btn g" data-a="eqp:bass">Bas</button><button class="btn g" data-a="eqp:vocal">Vokal</button><button class="btn g" data-a="eqp:rock">Rock</button><button class="btn g" data-a="eqp:pop">Pop</button><button class="btn g" data-a="eqp:night">Gece</button></div></div>
+<div id="eqsliders"></div>
+<div class="note">Ayarlar sadece <b>çalma sırasında</b> uygulanır; MP3 dosyaların değişmez. Bas ve tiz bantları Web Audio filtresiyle çalışır, “Ses seviyesi” kademesi ayrıca dosya düzeyinde etkilidir.</div>
+</div>
+</section>
 <nav><button class="on" data-a="tab:lib"><svg viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>Kütüphane</button><button data-a="tab:set"><svg viewBox="0 0 24 24"><path d="M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4"/></svg>Ayarlar</button></nav>
 <div id="sh"></div>
 <input type="file" id="fi" accept="audio/*,.mp3" multiple hidden>
@@ -214,6 +245,100 @@ function mp3Gain(b,step){
  }
  return cnt>8;
 }
+/* ===== EQ (Web Audio) =====
+ * audio elementi -> kaynak -> 5 filtre -> cikis
+ * Bas/tiz bantlari gercek BiquadFilter ile calar.
+ * iOS AudioContext'i ilk dokunusta acar; kapanirsa yeniden baslatir.
+ */
+const EQF=[
+ {k:'b60',  f:60,   t:'lowshelf',  L:'60 Hz',  n:'Bas'},
+ {k:'b230', f:230,  t:'peaking',   L:'230 Hz', n:'Alt orta'},
+ {k:'b910', f:910,  t:'peaking',   L:'910 Hz', n:'Orta'},
+ {k:'b3600',f:3600, t:'peaking',   L:'3.6 kHz',n:'Üst orta'},
+ {k:'b12000',f:12000,t:'highshelf', L:'12 kHz', n:'Tiz'}
+];
+const EQMAX=12;
+const EQPRE={
+ flat: [0,0,0,0,0],
+ bass: [7,4,0,-1,2],
+ vocal:[-2,0,3,4,2],
+ rock: [5,2,-2,3,5],
+ pop:  [2,1,2,3,3],
+ night:[-3,-1,2,5,3]
+};
+let actx=null,eqNodes=[],eqSrc=null,eqOK=false;
+let eq=(function(){try{var o=JSON.parse(localStorage.getItem('eq'));if(Array.isArray(o)&&o.length===5&&o.every(function(v){return typeof v==='number'&&isFinite(v)}))return o}catch(e){}return [0,0,0,0,0]})();
+function eqSave(){try{localStorage.setItem('eq',JSON.stringify(eq))}catch(e){}}
+function eqOn(){return eq.some(function(v){return v})}
+
+function eqInit(){
+ if(eqSrc)return eqOK;
+ try{
+  var AC=window.AudioContext||window.webkitAudioContext;
+  if(!AC)return false;
+  actx=new AC();
+  eqSrc=actx.createMediaElementSource(au); /* sadece BIR kez cagrilabilir */
+  var node=eqSrc;
+  eqNodes=EQF.map(function(b,i){
+   var f=actx.createBiquadFilter();
+   f.type=b.t;f.frequency.value=b.f;f.Q.value=0.9;f.gain.value=eq[i]||0;
+   node.connect(f);node=f;return f;
+  });
+  node.connect(actx.destination);
+  eqOK=true;
+  return true;
+ }catch(e){console.warn('EQ kurulamadi:',e);eqOK=false;return false}
+}
+function eqResume(){if(actx&&actx.state==='suspended')actx.resume().catch(function(){})}
+function eqApply(){if(!eqOK)return;eqNodes.forEach(function(f,i){try{f.gain.value=eq[i]||0}catch(e){}})}
+function eqSet(i,v){eq[i]=Math.max(-EQMAX,Math.min(EQMAX,Math.round(v)));eqSave();eqApply();eqPaint()}
+function eqPreset(name){
+ var p=EQPRE[name];if(!p)return;
+ eq=p.slice();eqSave();
+ if(eqOn())eqInit();
+ eqResume();eqApply();eqPaint();
+}
+function eqResetAll(){eq=[0,0,0,0,0];eqSave();eqApply();eqPaint()}
+
+function eqPaint(){
+ EQF.forEach(function(b,i){
+  var el=document.getElementById('sl_'+b.k),lb=document.getElementById('vl_'+b.k);
+  if(el&&el.value!=String(eq[i]))el.value=eq[i];
+  if(lb)lb.textContent=(eq[i]>0?'+':'')+eq[i]+' dB';
+ });
+ var fan=document.getElementById('eqfan');
+ if(fan)[].forEach.call(fan.children,function(c,i){
+  var v=eq[i]||0;c.style.height=Math.max(6,Math.min(100,50+v/EQMAX*50))+'%';
+  c.className=v?'on':'';
+ });
+ var inf=document.getElementById('eqinfo');
+ if(inf)inf.textContent=eqOK?('Etkin · '+EQF.map(function(b,i){return (eq[i]>0?'+':'')+eq[i]}).join(' / ')):(eqSrc?'EQ başlatılamadı.':'EQ kapalı — bir hazır ayar seçince açılır.');
+ var pr=document.getElementById('eqpre');
+ if(pr)[].forEach.call(pr.children,function(b2){
+  var k=b2.dataset.a.replace('eqp:',''),p=EQPRE[k];
+  b2.classList.toggle('on',!!p&&p.join()===eq.join());
+ });
+}
+function renderEq(){
+ var box=document.getElementById('eqsliders');
+ if(!box||box.dataset.built)return;
+ box.dataset.built='1';
+ box.innerHTML=EQF.map(function(b,i){
+  return '<div class="eqband"><div class="top"><b>'+b.n+' · '+b.L+'</b><span id="vl_'+b.k+'">0 dB</span></div>'
+   +'<input type="range" id="sl_'+b.k+'" min="-12" max="12" step="1" value="0" data-eq="'+i+'">'
+   +'<div class="ends"><span>−12 dB</span><span>0</span><span>+12 dB</span></div></div>';
+ }).join('');
+ [].forEach.call(box.querySelectorAll('input[data-eq]'),function(inp){
+  var i=+inp.dataset.eq;
+  inp.addEventListener('input',function(){eqSet(i,+inp.value)});
+ });
+ eqPaint();
+}
+function openEq(){document.body.classList.add('eq');renderEq();if(eqOn()){eqInit();eqResume()}eqPaint();main.scrollTo(0,0)}
+function closeEq(){document.body.classList.remove('eq');main.scrollTo(0,0)}
+/* EQ acikken ilk dokunusta AudioContext'i uyandir (iOS kurali) */
+['pointerdown','touchend'].forEach(function(ev){document.addEventListener(ev,function(){if(eqOK||eqOn())eqResume()},{passive:true})});
+
 async function srcUrl(blob){
  const st=STEP[getVol()]||0;
  if(st){try{const b=new Uint8Array(await blob.arrayBuffer());if(mp3Gain(b,st))return URL.createObjectURL(new Blob([b],{type:'audio/mpeg'}))}catch(e){}}
@@ -243,7 +368,8 @@ function renderSet(){
  const topA=Object.entries(am).sort((a,b)=>b[1]-a[1]).slice(0,5);
  const seg=(k,t)=>`<button class="${v===k?'on':''}" data-a="vol:${k}">${t}</button>`;
  const sr=(i,nm,sub,sec,seed)=>`<div class="sr"><span class="rk">${i+1}</span><div class="art" style="background-image:${cover(seed)}"></div><div class="sn">${esc(nm)}${sub?`<small>${esc(sub)}</small>`:''}</div><span class="sm">${fmtMin(sec)}</span></div>`;
- $('#set').innerHTML=`<div class="sec"><h2>Ses seviyesi</h2><div class="seg">${seg('quiet','Sessiz')}${seg('normal','Normal')}${seg('loud','Yüksek')}</div><div class="note">Sessiz yaklaşık −6 dB, Yüksek yaklaşık +3 dB. Sadece MP3 dosyalarında çalışır, dosyaların değişmez. Telefonun ses tuşları yine çalışır.</div></div>`
+ $('#set').innerHTML=`<div class="sec"><h2>Ekolayzır</h2><button class="navrow" data-a="eqopen"><div><b>EQ ayarı</b><small>+(eqOn()?('Etkin · '+EQF.map(function(b,i){return (eq[i]>0?'+':'')+eq[i]}).join(' / ')):'Kapalı')</small></div><span class="ar">›</span></button><div class="note">Bas, orta ve tiz bantlarını ayrı ayrı ayarla. Çalma sırasında geçerlidir, dosyalar değişmez.</div></div>`
+ +`<div class="sec"><h2>Ses seviyesi</h2><div class="seg">${seg('quiet','Sessiz')}${seg('normal','Normal')}${seg('loud','Yüksek')}</div><div class="note">Sessiz yaklaşık −6 dB, Yüksek yaklaşık +3 dB. Sadece MP3 dosyalarında çalışır, dosyaların değişmez. Telefonun ses tuşları yine çalışır.</div></div>`
  +`<div class="sec"><h2>Dinleme istatistikleri</h2>`+(tot?`<div class="tot"><b>${fmtMin(tot)}</b><span>toplam dinleme</span></div><h3>En çok dinlenen şarkılar</h3>${topS.map((r,i)=>sr(i,parse(r.name)[1],parse(r.name)[0],r.sec,r.name)).join('')}<h3>En çok dinlenen sanatçılar</h3>${topA.length?topA.map((x,i)=>sr(i,x[0],'',x[1],x[0])).join(''):'<div class="note">Sanatçı için dosya adı “Sanatçı - Şarkı” biçiminde olmalı.</div>'}<div class="acts"><button class="btn g" data-a="rststats">İstatistikleri sıfırla</button></div>`:'<div class="note">Henüz dinleme verisi yok. Şarkı dinledikçe burada görünür.</div>')+`</div>`
  +`<div class="sec"><h2>Yedekleme</h2><div class="note">Yedek sadece liste düzenini kapsar, MP3 dosyaları dahil değildir.</div><div class="acts"><button class="btn g" data-a="export">Listeleri yedekle</button><button class="btn g" data-a="import">Yedeği geri yükle</button></div></div>`;
 }
@@ -308,10 +434,10 @@ async function load(){
  if('mediaSession' in navigator)navigator.mediaSession.metadata=new MediaMetadata({title:ti,artist:ar||'Müzik'});
  render();
 }
-function play(i){q=ctx();if(!q.length)return;qi=Math.max(0,Math.min(i,q.length-1));load()}
+function play(i){q=ctx();if(!q.length)return;qi=Math.max(0,Math.min(i,q.length-1));if(eqOn()){eqInit();eqResume();eqApply()}load()}
 const next=()=>{if(!q.length)return;qi=shuf&&q.length>1?(()=>{let j;do j=Math.random()*q.length|0;while(j===qi);return j})():(qi+1)%q.length;load()};
 const prev=()=>{if(!q.length)return;if(au.currentTime>3){au.currentTime=0;return}qi=(qi-1+q.length)%q.length;load()};
-const pp=()=>{if(!au.src)return;au.paused?au.play():au.pause()};
+const pp=()=>{if(!au.src)return;if(au.paused){if(eqOn()){eqInit();eqApply()}eqResume();au.play()}else au.pause()};
 const IC={play:'<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>',pause:'<svg viewBox="0 0 24 24"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>'};
 function icons(){const t=au.paused?IC.play:IC.pause;$('#mp').innerHTML=t;$('#fp').innerHTML=t;if(au.paused)flush();document.body.classList.toggle('paused',au.paused);if('mediaSession' in navigator)navigator.mediaSession.playbackState=au.paused?'paused':'playing'}
 au.onplay=au.onpause=icons;
@@ -408,6 +534,10 @@ document.addEventListener('click',async e=>{
  else if(a==='dellist2'){const id=lid;lists=lists.filter(x=>x.id!==id);await tx('lists','readwrite',o=>o.delete(id));lid=null;closeSheet();render()}
  else if(a==='close')closeSheet();
  else if(a==='tab')showTab(v);
+ else if(a==='eqopen')openEq();
+ else if(a==='eqback')closeEq();
+ else if(a==='eqreset')eqResetAll();
+ else if(a==='eqp')eqPreset(v);
  else if(a==='vol'){try{localStorage.setItem('vol',v)}catch(err){}renderSet();regain()}
  else if(a==='rststats')sheet('<h3>İstatistikler sıfırlansın mı?</h3><button class="it r" data-a="rststats2">Evet, sıfırla</button><button class="it" data-a="close">Vazgeç</button>');
  else if(a==='rststats2'){stats={};acc=0;await tx('stats','readwrite',o=>o.clear());closeSheet();renderSet()}
