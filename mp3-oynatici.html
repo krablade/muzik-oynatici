@@ -127,6 +127,7 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stro
 <div class="tm"><span id="t1">0:00</span><span id="t2">0:00</span></div>
 <div class="ctl"><button data-a="shuf" id="bsh" aria-label="Karıştır"><svg class="st" viewBox="0 0 24 24"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg></button><button data-a="prev" aria-label="Önceki"><svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button><button class="pp" data-a="pp" id="fp" aria-label="Oynat veya duraklat"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></button><button data-a="next" aria-label="Sonraki"><svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button><button data-a="rep" id="brp" aria-label="Tekrarla"><svg class="st" viewBox="0 0 24 24"><path d="m17 2 4 4-4 4M3 11v-1a4 4 0 0 1 4-4h14M7 22l-4-4 4-4M21 13v1a4 4 0 0 1-4 4H3"/></svg></button></div>
 </section>
+<div id="ibar"></div>
 <div id="lib"></div>
 <div id="set"></div>
 </main>
@@ -144,7 +145,9 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const fmt=s=>{s=Math.floor(s||0);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 const byId=id=>songs.find(s=>s.id===id);
 const curList=()=>lid&&lists.find(x=>x.id===lid)||null;
-const ctx=()=>{const l=curList();return l?l.ids.filter(byId):songs.map(s=>s.id)};
+const trS=s=>String(s).toLowerCase().replace(/[İI]/g,'i').replace(/[Şş]/g,'s').replace(/[Ğğ]/g,'g').replace(/[Üü]/g,'u').replace(/[Öö]/g,'o').replace(/[Çç]/g,'c');
+const filtered=ids=>{const q2=srch.trim();if(!q2)return ids;const t=trS(q2);return ids.filter(id=>{const s=byId(id);return s&&(trS(s.name).includes(t)||parse(s.name).some(p=>trS(p).includes(t)))})};
+const ctx=()=>filtered((()=>{const l=curList();return l?l.ids.filter(byId):songs.map(s=>s.id)})());
 const parse=n=>{const m=n.match(/^(.+?)\s*[-–—]\s+(.+)$/);return m?[m[1],m[2]]:['',n]};
 const PAL=[['#1a1033','#2b1b4d','#55307a','#a8507f','#ffe9a8'],['#0f1b33','#1d3557','#3a6ea5','#e08fb0','#fff3c4'],['#241033','#4a1d5c','#8a2f6a','#ff8c6b','#ffd98a'],['#0e1f2b','#17384a','#2f6f73','#7fd1b9','#e6fff3'],['#2a1020','#5a1e3a','#a53d4c','#ff9b5e','#ffe0a3'],['#1b1b3a','#2e2e66','#5a4fa2','#9b8cf0','#f1e9ff']],cv={};
 const NOTE=[[11,20,5,1],[10,21,7,3],[11,24,5,1],[15,7,2,17],[17,7,4,1],[17,8,5,1],[19,9,4,1],[20,10,3,3],[19,13,3,1],[18,14,2,1]];
@@ -165,9 +168,17 @@ function render(){
  const ids=ctx(),cur=q[qi],lib=$('#lib'),old=$('.chips'),sl=old?old.scrollLeft:0;
  const chips=`<div class="chips"><button class="chip${lid?'':' on'}" data-a="pl:">Tümü</button>`+lists.map(x=>`<button class="chip${x.id===lid?' on':''}" data-a="pl:${x.id}">${esc(x.name)}</button>`).join('')+`<button class="chip new" data-a="newlist">＋ Yeni liste</button></div>`;
  const q2=srch.trim().toLowerCase();
- const tr=s=>s.toLowerCase().replace(/[İI]/g,'i').replace(/[Şş]/g,'s').replace(/[Ğğ]/g,'g').replace(/[Üü]/g,'u').replace(/[Öö]/g,'o').replace(/[Çç]/g,'c');
- const ids2=q2?ids.filter(id=>{const s=byId(id);return s&&(tr(s.name).includes(tr(q2))||parse(s.name).some(p=>tr(p).includes(tr(q2))))}):ids;
- const box=`<div class="sbox${srch?' filled':''}" id="sbox"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4.3-4.3"/></svg><input type="search" id="sq" value="${esc(srch)}" placeholder="Şarkı veya sanatçı ara" autocomplete="off" enterkeyhint="search"><span class="cnt">${q2?ids2.length+'/'+ids.length:''}</span><button class="clr" data-a="sclr" aria-label="Temizle">×</button></div>`;
+ const ids2=filtered(ids);
+ const bar=$('#ibar');
+ if(bar&&!bar.dataset.built){
+  bar.dataset.built='1';
+  bar.innerHTML=`<div class="sbox" id="sbox"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4.3-4.3"/></svg><input type="search" id="sq" placeholder="Şarkı veya sanatçı ara" autocomplete="off" enterkeyhint="search"><span class="cnt" id="scnt"></span><button class="clr" data-a="sclr" aria-label="Temizle">×</button></div>`;
+ }
+ // kutuyu guncelle (yeniden olusturmadan — klavye kapanmasin)
+ const sb=$('#sbox'),sq0=$('#sq'),cnt0=$('#scnt');
+ if(sb)sb.classList.toggle('filled',!!srch);
+ if(sq0&&document.activeElement!==sq0&&sq0.value!==srch)sq0.value=srch;
+ if(cnt0)cnt0.textContent=q2?ids2.length+'/'+ids.length:'';
  let acts;
  if(sel)acts=`<button class="btn g" data-a="selall">Tümü</button><button class="btn" data-a="selgo">Listeye ekle (${sel.size})</button>`+(l?`<button class="btn g" data-a="selrm">Çıkar (${sel.size})</button>`:'')+`<button class="btn g" data-a="selx">İptal</button>`;
  else acts=(ids.length?'<button class="btn" data-a="play:0">► Çal</button>':'')+(l?'<button class="btn g" data-a="addsongs">＋ Şarkı ekle</button>':'')+(ids.length?'<button class="btn g" data-a="selon">Seç</button>':'')+(l?'<button class="btn g" data-a="dellist">Listeyi sil</button>':'');
@@ -175,10 +186,9 @@ function render(){
   return `<div class="row${id===cur&&!sel?' on':''}"><div class="art" style="background-image:${cover(s.name)}"></div><button class="t" data-a="${sel?'tog:'+id:'play:'+i}">${esc(ti)}${ar?`<small>${esc(ar)}</small>`:''}</button>`+(sel?`<span class="ck${sel.has(id)?' on':''}">${sel.has(id)?'◉':'○'}</span>`:(id===cur?'<i class="eq"></i>':'')+`<button class="more" data-a="more:${id}">⋯</button>`)+'</div>'};
  const empty=!songs.length?'Henüz şarkı yok.<br>Sağ üstteki “＋ MP3 ekle” ile<br>Dosyalar’dan şarkı seçebilirsin.':'Bu liste boş.<br>“＋ Şarkı ekle” ile kütüphanenden<br>şarkı seçebilirsin.';
  const noHit=q2?`“${esc(srch.trim())}” için sonuç yok.<br>Farklı bir kelime dene.`:'';
- lib.innerHTML=chips+box+`<div class="acts">${acts}</div><div class="lh">${l?esc(l.name):'Tüm şarkılar'} · ${ids2.length} şarkı</div><div class="lc">`+(ids2.length?ids2.map(row).join(''):`<div class="empty">${q2?noHit:empty}</div>`)+'</div>';
+ lib.innerHTML=chips+`<div class="acts">${acts}</div><div class="lh">${l?esc(l.name):'Tüm şarkılar'} · ${ids2.length} şarkı</div><div class="lc">`+(ids2.length?ids2.map(row).join(''):`<div class="empty">${q2?noHit:empty}</div>`)+'</div>';
  $('.chips').scrollLeft=sl;
- const sq=$('#sq');
- if(sq&&document.activeElement!==sq&&sq.value!==srch)sq.value=srch;
+
 }
 function sheet(h){$('#sh').innerHTML='<div class="card">'+h+'</div>';$('#sh').classList.add('on')}
 const closeSheet=()=>$('#sh').classList.remove('on');
@@ -371,9 +381,7 @@ $('#fi').onchange=async e=>{
 document.addEventListener('input',e=>{
  if(e.target&&e.target.id==='sq'){
   srch=e.target.value;
-  const ids=ctx(),l=curList(),keep=e.target.value;
-  render();
-  const b=$('#sq');if(b){b.focus();try{b.setSelectionRange(keep.length,keep.length)}catch(err){}}
+  render();   // kutu artik #ibar icinde sabit, yeniden olusturulmuyor
  }
 });
 document.addEventListener('click',async e=>{
@@ -424,7 +432,7 @@ document.addEventListener('click',async e=>{
  else if(a==='dellist2'){const id=lid;lists=lists.filter(x=>x.id!==id);await tx('lists','readwrite',o=>o.delete(id));lid=null;closeSheet();render()}
  else if(a==='close')closeSheet();
  else if(a==='tab')showTab(v);
- else if(a==='sclr'){srch='';render();const b=$('#sq');if(b)b.focus()}
+ else if(a==='sclr'){srch='';render()}
  else if(a==='vol'){try{localStorage.setItem('vol',v)}catch(err){}renderSet();regain()}
  else if(a==='rststats')sheet('<h3>İstatistikler sıfırlansın mı?</h3><button class="it r" data-a="rststats2">Evet, sıfırla</button><button class="it" data-a="close">Vazgeç</button>');
  else if(a==='rststats2'){stats={};acc=0;await tx('stats','readwrite',o=>o.clear());closeSheet();renderSet()}
