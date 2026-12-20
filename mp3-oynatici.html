@@ -32,9 +32,13 @@ main{flex:1;min-height:0;overflow-y:auto;padding:0 18px 20px}
 #sk::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;margin-top:-4px;border-radius:50%;background:var(--acc)}
 .tm{display:flex;justify-content:space-between;align-self:stretch;color:var(--mut);font-size:12px}
 .ctl{display:flex;align-items:center;justify-content:space-between;align-self:stretch;margin-top:4px}
-.ctl button{width:46px;height:46px;font-size:20px;color:var(--mut)}
+.ctl button{position:relative;display:grid;place-items:center;width:48px;height:48px;color:var(--mut)}
+.ctl svg,#mini svg{width:24px;height:24px;fill:currentColor;display:block}
+.ctl svg.st{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#brp.one::after{content:'1';position:absolute;right:9px;top:8px;font-size:9px;font-weight:600;color:var(--acc)}
 .ctl button.on{color:var(--acc)}
-.ctl .pp{width:62px;height:62px;border-radius:50%;background:#3a2670;color:var(--fg);font-size:24px}
+.ctl .pp{width:64px;height:64px;border-radius:50%;background:#3a2670;color:var(--fg)}
+.ctl .pp svg{width:28px;height:28px}
 .chips{display:flex;gap:8px;overflow-x:auto;padding:14px 0 6px;scrollbar-width:none}
 .chips::-webkit-scrollbar{display:none}
 .chip{flex:none;padding:8px 14px;border-radius:999px;background:var(--card);color:var(--mut);font-size:13px;border:1px solid var(--line)}
@@ -57,7 +61,7 @@ body.paused .eq{animation-play-state:paused}
 #mini{display:none;align-items:center;gap:12px;margin:0 12px 6px;padding:8px 10px;background:var(--card);border:1px solid var(--line);border-radius:16px}
 #mini.on{display:flex}
 #mini .art{width:38px;height:38px}
-#mini .p{font-size:20px;color:var(--acc);width:36px;height:36px}
+#mini .p{display:grid;place-items:center;color:var(--acc);width:36px;height:36px}
 #sh{position:fixed;inset:0;background:rgba(10,5,25,.6);display:none;align-items:flex-end;z-index:9}
 #sh.on{display:flex}
 .card{width:100%;background:#1a1036;border-top:1px solid var(--line);border-radius:22px 22px 0 0;padding:18px 18px calc(env(safe-area-inset-bottom,0px) + 18px);max-height:78%;overflow-y:auto}
@@ -76,11 +80,11 @@ body.paused .eq{animation-play-state:paused}
 <div id="ft">Bir şarkı seç</div><div id="fa"></div>
 <input type="range" id="sk" min="0" max="1000" value="0">
 <div class="tm"><span id="t1">0:00</span><span id="t2">0:00</span></div>
-<div class="ctl"><button data-a="shuf" id="bsh">⇄</button><button data-a="prev">|◄</button><button class="pp" data-a="pp" id="fp">►</button><button data-a="next">►|</button><button data-a="rep" id="brp">↻</button></div>
+<div class="ctl"><button data-a="shuf" id="bsh" aria-label="Karıştır"><svg class="st" viewBox="0 0 24 24"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg></button><button data-a="prev" aria-label="Önceki"><svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button><button class="pp" data-a="pp" id="fp" aria-label="Oynat veya duraklat"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></button><button data-a="next" aria-label="Sonraki"><svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button><button data-a="rep" id="brp" aria-label="Tekrarla"><svg class="st" viewBox="0 0 24 24"><path d="m17 2 4 4-4 4M3 11v-1a4 4 0 0 1 4-4h14M7 22l-4-4 4-4M21 13v1a4 4 0 0 1-4 4H3"/></svg></button></div>
 </section>
 <div id="lib"></div>
 </main>
-<div id="mini"><div class="art" id="mc"></div><button class="t" id="mt" data-a="top"></button><button class="p" data-a="pp" id="mp">►</button><button class="p" data-a="next">►|</button></div>
+<div id="mini"><div class="art" id="mc"></div><button class="t" id="mt" data-a="top"></button><button class="p" data-a="pp" id="mp"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></button><button class="p" data-a="next"><svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button></div>
 <div id="sh"></div>
 <input type="file" id="fi" accept="audio/*,.mp3" multiple hidden>
 <audio id="au" preload="auto"></audio>
@@ -152,7 +156,8 @@ function play(i){q=ctx();if(!q.length)return;qi=Math.max(0,Math.min(i,q.length-1
 const next=()=>{if(!q.length)return;qi=shuf&&q.length>1?(()=>{let j;do j=Math.random()*q.length|0;while(j===qi);return j})():(qi+1)%q.length;load()};
 const prev=()=>{if(!q.length)return;if(au.currentTime>3){au.currentTime=0;return}qi=(qi-1+q.length)%q.length;load()};
 const pp=()=>{if(!au.src)return;au.paused?au.play():au.pause()};
-function icons(){const t=au.paused?'►':'❚❚';$('#mp').textContent=t;$('#fp').textContent=t;document.body.classList.toggle('paused',au.paused);if('mediaSession' in navigator)navigator.mediaSession.playbackState=au.paused?'paused':'playing'}
+const IC={play:'<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>',pause:'<svg viewBox="0 0 24 24"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>'};
+function icons(){const t=au.paused?IC.play:IC.pause;$('#mp').innerHTML=t;$('#fp').innerHTML=t;document.body.classList.toggle('paused',au.paused);if('mediaSession' in navigator)navigator.mediaSession.playbackState=au.paused?'paused':'playing'}
 au.onplay=au.onpause=icons;
 au.onended=()=>{if(rep===2){au.currentTime=0;au.play()}else if(!rep&&!shuf&&qi===q.length-1){icons()}else next()};
 const sk=$('#sk'),fill=()=>sk.style.setProperty('--p',sk.value/10+'%');
@@ -182,7 +187,7 @@ document.addEventListener('click',async e=>{
  else if(a==='pp')pp();else if(a==='next')next();else if(a==='prev')prev();
  else if(a==='top')main.scrollTo({top:0,behavior:'smooth'});
  else if(a==='shuf'){shuf=!shuf;$('#bsh').classList.toggle('on',shuf)}
- else if(a==='rep'){rep=(rep+1)%3;const b=$('#brp');b.classList.toggle('on',rep>0);b.textContent=rep===2?'↻¹':'↻'}
+ else if(a==='rep'){rep=(rep+1)%3;const b=$('#brp');b.classList.toggle('on',rep>0);b.classList.toggle('one',rep===2)}
  else if(a==='newlist'){sheet('<h3>Yeni liste</h3><input type="text" id="ln" placeholder="Liste adı" maxlength="60"><button class="btn" data-a="savelist">Kaydet</button>');setTimeout(()=>$('#ln')&&$('#ln').focus(),50)}
  else if(a==='savelist'){
   const n=($('#ln').value||'').trim();if(!n)return;
