@@ -1,16 +1,35 @@
 {
   "name": "Müzik",
   "short_name": "Müzik",
-  "start_url": "./mp3-oynatici.html"
+  "description": "Telefonda çevrimdışı çalışan sade MP3 oynatıcı.",
+  "lang": "tr",
+  "dir": "ltr",
+  "start_url": "./mp3-oynatici.html",
+  "scope": "./",
+  "id": "./",
   "display": "standalone",
+  "orientation": "portrait",
   "background_color": "#0e0e10",
   "theme_color": "#0e0e10",
+  "categories": ["music", "entertainment"],
   "icons": [
+    {
+      "src": "icon.png",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "any"
+    },
     {
       "src": "icon.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }

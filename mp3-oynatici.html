@@ -5,12 +5,13 @@
 <title>Müzik</title>
 <meta name="claude:search" content="Telefonda çalışan sade bir MP3 oynatıcı. Tek bir Kütüphane ekranında büyük pixel art kapak, çalma kontrolleri, oynatma listeleri ve şarkı listesi bulunur. Dosyalardan MP3 ekler, listelere toplu şarkı ekler, listeleri yedekleyip geri yükler. Ayarlar sekmesinde ses seviyesi seçimi ve dakika bazlı en çok dinlenen şarkı ve sanatçı istatistikleri bulunur. Siyah beyaz, sade ve minimal görünümlüdür. Kalınlığı olan 3 boyutlu büyük kapak parmakla her yöne çevrilebilir.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Müzik">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#0e0e10">
 <link rel="manifest" href="manifest.json">
-<link rel="apple-touch-icon" href="icon.png">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icon.png">
 <style>
 :root{--bg:#0e0e10;--fg:#f2f2f5;--mut:#8e8e96;--card:#222225;--acc:#e6e6ec;--line:#2e2e33;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:dark}
@@ -323,14 +324,21 @@ if('mediaSession' in navigator){const ms=navigator.mediaSession;
  [['play',()=>au.play()],['pause',()=>au.pause()],['nexttrack',next],['previoustrack',prev],['seekto',d=>{au.currentTime=d.seekTime}]].forEach(([a,f])=>{try{ms.setActionHandler(a,f)}catch(e){}})}
 
 $('#fi').onchange=async e=>{
- for(const f of e.target.files){
-  const id=uid(),name=f.name.replace(/\.[^.]+$/,''),s={id,name,added:Date.now()};
-  await tx('blobs','readwrite',o=>o.put({id,blob:f}));
-  await tx('songs','readwrite',o=>o.put(s));
-  songs.push(s);
+ const files=[...e.target.files];e.target.value='';
+ if(!files.length)return;
+ if(!db){sheet('<h3>Kaydedilemedi</h3><div class="note">Tarayıcı depolaması açılamadı. Gizli sekmede çalışıyorsan ya da depolama izni kapalıysa şarkılar kalıcı olarak kaydedilemez.</div><button class="btn" data-a="close">Tamam</button>');return}
+ let ok=0,fail=0;const names=new Set(songs.map(s=>s.name));
+ for(const f of files){
+  let name=f.name.replace(/\.[^.]+$/,'');
+  if(names.has(name))name=name+' ('+(Date.now().toString(36).slice(-4))+')';
+  const id=uid(),s={id,name,added:Date.now()};
+  const a=await tx('blobs','readwrite',o=>o.put({id,blob:f}));
+  const b=await tx('songs','readwrite',o=>o.put(s));
+  if(a===undefined&&b===undefined){songs.push(s);names.add(name);ok++}else fail++;
  }
  songs.sort((a,b)=>a.name.localeCompare(b.name,'tr'));
- e.target.value='';render();
+ render();
+ if(fail)sheet('<h3>'+ok+' şarkı eklendi</h3><div class="note">'+fail+' dosya kaydedilemedi. Depolama alanı dolmuş olabilir; gereksiz şarkıları silip tekrar dene.</div><button class="btn" data-a="close">Tamam</button>');
 };
 
 document.addEventListener('click',async e=>{
@@ -408,7 +416,14 @@ document.addEventListener('click',async e=>{
  }catch(e){db=null}
  render();
  if('serviceWorker' in navigator){
-  navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(()=>{});
+  window.addEventListener('load',()=>{
+   navigator.serviceWorker.register('./sw.js',{scope:'./'}).then(r=>{
+    r.addEventListener('updatefound',()=>{const w=r.installing;if(!w)return;
+     w.addEventListener('statechange',()=>{if(w.state==='installed'&&navigator.serviceWorker.controller)w.postMessage({type:'SKIP_WAITING'})})});
+   }).catch(err=>console.warn('Service worker kaydedilemedi:',err));
+  });
+  let reloaded=false;
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(reloaded)return;reloaded=true;location.reload()});
  }
 })();
 </script>
