@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Müzik</title>
-<meta name="claude:search" content="Telefonda çalışan sade bir MP3 oynatıcı. Tek bir Kütüphane ekranında büyük pixel art kapak, çalma kontrolleri, oynatma listeleri ve şarkı listesi bulunur. Dosyalardan MP3 ekler, listelere toplu şarkı ekler, listeleri yedekleyip geri yükler. Ayarlar sekmesinde ses seviyesi seçimi ve dakika bazlı en çok dinlenen şarkı ve sanatçı istatistikleri bulunur. Siyah beyaz, sade ve minimal görünümlüdür. Büyük kapak parmakla her yöne çevrilebilir.">
+<meta name="claude:search" content="Telefonda çalışan sade bir MP3 oynatıcı. Tek bir Kütüphane ekranında büyük pixel art kapak, çalma kontrolleri, oynatma listeleri ve şarkı listesi bulunur. Dosyalardan MP3 ekler, listelere toplu şarkı ekler, listeleri yedekleyip geri yükler. Ayarlar sekmesinde ses seviyesi seçimi ve dakika bazlı en çok dinlenen şarkı ve sanatçı istatistikleri bulunur. Siyah beyaz, sade ve minimal görünümlüdür. Kalınlığı olan 3 boyutlu büyük kapak parmakla her yöne çevrilebilir.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Müzik">
@@ -25,7 +25,12 @@ h1{margin:0;font-size:20px;font-weight:600}
 .btn:active{transform:scale(.96)}
 main{flex:1;min-height:0;overflow-y:auto;padding:0 18px 20px}
 #full{display:flex;flex-direction:column;align-items:center;padding:6px 0 2px}
-.big{width:min(52vw,210px);aspect-ratio:1;border-radius:22px;border:1px solid var(--line);box-shadow:0 0 36px rgba(0,0,0,.5);touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;will-change:transform;background-size:100% 100%;image-rendering:pixelated;margin-bottom:14px}
+.stage{--s:min(52vw,210px);--t:16px;width:var(--s);height:var(--s);margin-bottom:14px;perspective:900px;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.slab{position:relative;width:100%;height:100%;transform-style:preserve-3d;will-change:transform}
+.fc,.sl{position:absolute;inset:0;border-radius:22px}
+.fc{border:1px solid var(--line);background-color:#000;background-size:100% 100%;image-rendering:pixelated;-webkit-backface-visibility:hidden;backface-visibility:hidden;transform:translateZ(calc(var(--t)/2))}
+.fc.bk{transform:rotateY(180deg) translateZ(calc(var(--t)/2))}
+.sl{background:#2b2b30}
 #ft{font-size:17px;font-weight:600;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #fa{color:var(--mut);font-size:13px;min-height:17px;margin:2px 0 6px}
 #sk{-webkit-appearance:none;appearance:none;width:100%;height:20px;background:transparent;margin:6px 0 0}
@@ -107,7 +112,7 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stro
 <header class="hs"><h1>Ayarlar</h1></header>
 <main id="main">
 <section id="full">
-<div class="big" id="cv"></div>
+<div class="stage" id="stage"><div class="slab" id="slab"><div class="fc" id="cv"></div><div class="fc bk" id="bk"></div></div></div>
 <div id="ft">Bir şarkı seç</div><div id="fa"></div>
 <input type="range" id="sk" min="0" max="1000" value="0">
 <div class="tm"><span id="t1">0:00</span><span id="t2">0:00</span></div>
@@ -243,30 +248,40 @@ function renderSet(){
 function showTab(v){tabv=v;document.body.classList.toggle('set',v==='set');document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.a==='tab:'+v));if(v==='set')renderSet();main.scrollTo(0,0)}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)flush()});
 (function(){
- const el=$('#cv'),H=Math.PI/2;
- let rot=0,vel=0,drag=false,last=0,lt=0,lm=0,raf=0,pt=0;
- const draw=()=>{el.style.transform='rotate('+rot+'rad)'};
- const ang=e=>{const r=el.getBoundingClientRect(),x=e.clientX-(r.left+r.width/2),y=e.clientY-(r.top+r.height/2);return[Math.atan2(y,x),Math.hypot(x,y)]};
+ const st=$('#stage'),sb=$('#slab'),T=16,K=.011;
+ $('#bk').style.backgroundImage=cover('Müzik');
+ for(let z=-T/2+1,i=0;z<T/2;z+=2,i++){const d=document.createElement('div');d.className='sl';d.style.transform='translateZ('+z+'px)';if(i%2)d.style.background='#35353b';sb.insertBefore(d,sb.firstChild)}
+ let q=[1,0,0,0],wx=0,wy=0,drag=false,lx=0,ly=0,lt=0,lm=0,raf=0,pt=0,hold=0;
+ const mul=(a,b)=>[a[0]*b[0]-a[1]*b[1]-a[2]*b[2]-a[3]*b[3],a[0]*b[1]+a[1]*b[0]+a[2]*b[3]-a[3]*b[2],a[0]*b[2]-a[1]*b[3]+a[2]*b[0]+a[3]*b[1],a[0]*b[3]+a[1]*b[2]-a[2]*b[1]+a[3]*b[0]];
+ const norm=a=>{const n=Math.hypot(a[0],a[1],a[2],a[3])||1;return a.map(v=>v/n)};
+ function rotate(ax,ay,th){const L=Math.hypot(ax,ay);if(!L||!th)return;const s=Math.sin(th/2)/L;q=norm(mul([Math.cos(th/2),ax*s,ay*s,0],q))}
+ function draw(){const [w,x,y,z]=q;sb.style.transform='matrix3d('+[1-2*(y*y+z*z),2*(x*y+w*z),2*(x*z-w*y),0,2*(x*y-w*z),1-2*(x*x+z*z),2*(y*z+w*x),0,2*(x*z+w*y),2*(y*z-w*x),1-2*(x*x+y*y),0,0,0,0,1].join(',')+')'}
  function loop(ts){
   const dt=Math.min(32,(ts-pt)||16);pt=ts;
-  if(Math.abs(vel)>.0004){rot+=vel*dt;vel*=Math.exp(-dt/800)}
-  else{vel=0;const tg=Math.round(rot/H)*H;rot+=(tg-rot)*(1-Math.exp(-dt/110));if(Math.abs(tg-rot)<.002){rot=tg%(4*H);draw();raf=0;return}}
+  const sp=Math.hypot(wx,wy);
+  if(sp>.0004){rotate(wx,wy,sp*dt);const f=Math.exp(-dt/700);wx*=f;wy*=f;hold=ts+900}
+  else{
+   wx=wy=0;
+   if(ts>=hold){
+    if(q[0]<0)q=q.map(v=>-v);
+    const f=1-Math.exp(-dt/200);
+    q=norm([q[0]+(1-q[0])*f,q[1]*(1-f),q[2]*(1-f),q[3]*(1-f)]);
+    if(1-q[0]<1e-6){q=[1,0,0,0];draw();raf=0;return}
+   }
+  }
   draw();raf=requestAnimationFrame(loop);
  }
- el.addEventListener('pointerdown',e=>{
-  drag=true;vel=0;cancelAnimationFrame(raf);raf=0;
-  el.setPointerCapture(e.pointerId);last=ang(e)[0];lt=lm=e.timeStamp;
- });
- el.addEventListener('pointermove',e=>{
+ st.addEventListener('pointerdown',e=>{drag=true;wx=wy=0;cancelAnimationFrame(raf);raf=0;st.setPointerCapture(e.pointerId);lx=e.clientX;ly=e.clientY;lt=lm=e.timeStamp});
+ st.addEventListener('pointermove',e=>{
   if(!drag)return;
-  const [a,d]=ang(e);if(d<20)return;
-  let da=a-last;if(da>Math.PI)da-=2*Math.PI;if(da<-Math.PI)da+=2*Math.PI;
-  const dt=Math.max(1,e.timeStamp-lt);
-  rot+=da;last=a;lt=lm=e.timeStamp;
-  vel=vel*.5+(da/dt)*.5;draw();
+  const dx=e.clientX-lx,dy=e.clientY-ly,dt=Math.max(1,e.timeStamp-lt),ax=-dy*K,ay=dx*K;
+  lx=e.clientX;ly=e.clientY;lt=lm=e.timeStamp;
+  rotate(ax,ay,Math.hypot(ax,ay));
+  wx=wx*.5+(ax/dt)*.5;wy=wy*.5+(ay/dt)*.5;draw();
  });
- const end=e=>{if(!drag)return;drag=false;if(e.timeStamp-lm>90)vel=0;vel=Math.max(-.05,Math.min(.05,vel));pt=0;raf=requestAnimationFrame(loop)};
- el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end);
+ const end=e=>{if(!drag)return;drag=false;if(e.timeStamp-lm>90){wx=wy=0}const sp=Math.hypot(wx,wy);if(sp>.04){wx*=.04/sp;wy*=.04/sp}hold=performance.now()+900;pt=0;raf=requestAnimationFrame(loop)};
+ st.addEventListener('pointerup',end);st.addEventListener('pointercancel',end);
+ draw();
 })();
 function pickSheet(){sheet(`<h3>Hangi listeye? (${pend.length} şarkı)</h3>`+lists.map(l=>`<button class="it" data-a="pick:${l.id}">${esc(l.name)}</button>`).join('')+'<button class="it" data-a="newlist" style="color:var(--acc)">＋ Yeni liste</button>')}
 function ckSheet(){
