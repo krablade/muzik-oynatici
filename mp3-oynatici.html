@@ -28,7 +28,8 @@ main{flex:1;overflow-y:auto;padding:4px 18px 16px}
 .empty{color:var(--mut);text-align:center;margin-top:70px;line-height:1.6}
 .btn{background:var(--acc);color:#fff;border-radius:12px;padding:12px 18px;font-weight:600}
 .btn.g{background:var(--card);color:var(--fg)}
-.btns{display:flex;gap:10px;margin:8px 0 12px}
+.btns{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 12px}
+.card .btns{position:sticky;top:-18px;background:var(--bg);padding:6px 0;margin:0 0 4px}
 #mini{display:none;align-items:center;gap:12px;margin:0 10px 6px;padding:8px 12px;background:var(--card);border-radius:14px}
 #mini.on{display:flex}
 #mini .t{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
@@ -74,7 +75,7 @@ nav button.on{color:var(--acc)}
 <audio id="au" preload="auto"></audio>
 <script>
 const $=s=>document.querySelector(s),au=$('#au');
-let db=null,songs=[],lists=[],view='lib',q=[],qi=-1,pend=null,url=null;
+let db=null,songs=[],lists=[],view='lib',q=[],qi=-1,pend=null,url=null,sel=null,chk=new Set();
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const fmt=s=>{s=Math.floor(s||0);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
@@ -89,10 +90,11 @@ function render(){
  $('#n-lib').classList.toggle('on',view==='lib'||!!(view.list&&0));
  $('#n-lists').classList.toggle('on',view!=='lib');
  const cur=q[qi];
- const row=(s,i,extra)=>`<div class="row${s.id===cur?' on':''}"><div class="art">♪</div><button class="t" data-a="play:${i}">${esc(s.name)}${extra||''}</button><button class="more" data-a="more:${s.id}">⋯</button></div>`;
+ const row=(s,i,extra)=>sel?`<div class="row"><button class="t" data-a="tog:${s.id}">${sel.has(s.id)?'◉':'○'}  ${esc(s.name)}</button></div>`:`<div class="row${s.id===cur?' on':''}"><div class="art">♪</div><button class="t" data-a="play:${i}">${esc(s.name)}${extra||''}</button><button class="more" data-a="more:${s.id}">⋯</button></div>`;
  if(view==='lib'){
   $('#ttl').textContent='Kütüphane';
-  m.innerHTML=songs.length?songs.map((s,i)=>row(s,i)).join(''):'<div class="empty">Henüz şarkı yok.<br>Sağ üstteki ＋ ile Dosyalar’dan<br>MP3 seçerek ekleyebilirsin.</div>';
+  const tb=!songs.length?'':sel?`<div class="btns"><button class="btn g" data-a="selall">Tümü</button><button class="btn" data-a="selgo">Listeye ekle (${sel.size})</button><button class="btn g" data-a="selx">İptal</button></div>`:'<div class="btns"><button class="btn g" data-a="selon">Seç</button></div>';
+  m.innerHTML=songs.length?tb+songs.map((s,i)=>row(s,i)).join(''):'<div class="empty">Henüz şarkı yok.<br>Sağ üstteki ＋ ile Dosyalar’dan<br>MP3 seçerek ekleyebilirsin.</div>';
  }else if(view==='lists'){
   $('#ttl').textContent='Listeler';
   m.innerHTML=`<div class="btns"><button class="btn" data-a="newlist">Yeni liste</button></div>`+(lists.length?lists.map(l=>`<div class="row"><div class="art">☰</div><button class="t" data-a="openlist:${l.id}">${esc(l.name)}<small>${l.ids.filter(byId).length} şarkı</small></button></div>`).join(''):'<div class="empty">Henüz oynatma listen yok.</div>');
@@ -100,11 +102,18 @@ function render(){
   const l=lists.find(x=>x.id===view.list);if(!l){view='lists';return render()}
   $('#ttl').textContent=l.name;
   const ids=ctxIds();
-  m.innerHTML=`<div class="btns"><button class="btn g" data-a="tab:lists">‹ Listeler</button><button class="btn" data-a="play:0">▶ Çal</button><button class="btn g" data-a="dellist">Sil</button></div>`+(ids.length?ids.map((id,i)=>row(byId(id),i)).join(''):'<div class="empty">Liste boş. Kütüphanede bir şarkının ⋯ menüsünden ekleyebilirsin.</div>');
+  m.innerHTML=`<div class="btns"><button class="btn g" data-a="tab:lists">‹ Listeler</button><button class="btn" data-a="play:0">▶ Çal</button><button class="btn g" data-a="addsongs">＋ Şarkı ekle</button><button class="btn g" data-a="dellist">Sil</button></div>`+(ids.length?ids.map((id,i)=>row(byId(id),i)).join(''):'<div class="empty">Liste boş. Kütüphanede bir şarkının ⋯ menüsünden ekleyebilirsin.</div>');
  }
 }
 function sheet(h){$('#sh').innerHTML='<div class="card">'+h+'</div>';$('#sh').classList.add('on')}
 const closeSheet=()=>$('#sh').classList.remove('on');
+function pickSheet(){sheet(`<h3>Hangi listeye? (${pend.length} şarkı)</h3>`+lists.map(l=>`<button class="it" data-a="pick:${l.id}">${esc(l.name)}</button>`).join('')+'<button class="it" data-a="newlist" style="color:var(--acc)">＋ Yeni liste</button>')}
+function ckSheet(){
+ const l=lists.find(x=>x.id===view.list),old=$('#sh .card'),st=old?old.scrollTop:0;
+ const av=songs.filter(s=>!l.ids.includes(s.id));
+ sheet(`<h3>Şarkı seç</h3><div class="btns"><button class="btn g" data-a="ckall">Tümü</button><button class="btn" data-a="ckgo">Ekle (${chk.size})</button></div>`+(av.length?av.map(s=>`<button class="it" data-a="ck:${s.id}">${chk.has(s.id)?'◉':'○'}  ${esc(s.name)}</button>`).join(''):'<div class="empty" style="margin:30px 0">Eklenecek şarkı kalmadı.</div>'));
+ $('#sh .card').scrollTop=st;
+}
 $('#sh').addEventListener('click',e=>{if(e.target.id==='sh')closeSheet()});
 
 async function load(){
@@ -146,7 +155,7 @@ document.addEventListener('click',async e=>{
  const el=e.target.closest('[data-a]');if(!el)return;
  const [a,v]=el.dataset.a.split(':');
  if(a==='add')$('#fi').click();
- else if(a==='tab'){view=v;render()}
+ else if(a==='tab'){sel=null;view=v;render()}
  else if(a==='play'){play(+v)}
  else if(a==='pp')pp();else if(a==='next')next();else if(a==='prev')prev();
  else if(a==='full')$('#full').classList.add('on');
@@ -156,7 +165,7 @@ document.addEventListener('click',async e=>{
  else if(a==='savelist'){
   const n=($('#ln').value||'').trim();if(!n)return;
   const l={id:uid(),name:n,ids:[]};
-  if(pend){l.ids.push(pend);pend=null}
+  if(pend){pend.forEach(x=>{if(!l.ids.includes(x))l.ids.push(x)});pend=null;sel=null}
   lists.push(l);await saveList(l);closeSheet();render();
  }
  else if(a==='more'){
@@ -164,13 +173,21 @@ document.addEventListener('click',async e=>{
   sheet(`<h3>${esc(byId(v).name)}</h3><button class="it" data-a="addto:${v}">Listeye ekle</button>`+(inList?`<button class="it" data-a="rmfrom:${v}">Bu listeden çıkar</button>`:'')+`<button class="it r" data-a="del:${v}">Kütüphaneden sil</button>`);
  }
  else if(a==='addto'){
-  pend=v;
-  sheet('<h3>Hangi listeye?</h3>'+lists.map(l=>`<button class="it" data-a="pick:${l.id}">${esc(l.name)}</button>`).join('')+'<button class="it" data-a="newlist" style="color:var(--acc)">＋ Yeni liste</button>');
+  pend=[v];pickSheet();
  }
+ else if(a==='selon'){sel=new Set();render()}
+ else if(a==='selx'){sel=null;render()}
+ else if(a==='tog'){sel.has(v)?sel.delete(v):sel.add(v);render()}
+ else if(a==='selall'){sel=sel.size===songs.length?new Set():new Set(songs.map(s=>s.id));render()}
+ else if(a==='selgo'){if(sel.size){pend=[...sel];pickSheet()}}
+ else if(a==='addsongs'){chk=new Set();ckSheet()}
+ else if(a==='ck'){chk.has(v)?chk.delete(v):chk.add(v);ckSheet()}
+ else if(a==='ckall'){const l=lists.find(x=>x.id===view.list),av=songs.filter(s=>!l.ids.includes(s.id)).map(s=>s.id);chk=chk.size===av.length?new Set():new Set(av);ckSheet()}
+ else if(a==='ckgo'){const l=lists.find(x=>x.id===view.list);songs.forEach(s=>{if(chk.has(s.id)&&!l.ids.includes(s.id))l.ids.push(s.id)});await saveList(l);chk=new Set();closeSheet();render()}
  else if(a==='pick'){
   const l=lists.find(x=>x.id===v);
-  if(l&&pend&&!l.ids.includes(pend)){l.ids.push(pend);await saveList(l)}
-  pend=null;closeSheet();render();
+  if(l&&pend){pend.forEach(x=>{if(!l.ids.includes(x))l.ids.push(x)});await saveList(l)}
+  pend=null;sel=null;closeSheet();render();
  }
  else if(a==='rmfrom'){
   const l=lists.find(x=>x.id===view.list);l.ids=l.ids.filter(x=>x!==v);await saveList(l);closeSheet();render();
