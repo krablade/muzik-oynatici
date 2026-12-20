@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Müzik</title>
-<meta name="claude:search" content="Telefonda çalışan sade bir MP3 oynatıcı. Tek bir Kütüphane ekranında büyük pixel art kapak, çalma kontrolleri, oynatma listeleri ve şarkı listesi bulunur. Dosyalardan MP3 ekler, listelere toplu şarkı ekler. Siyah beyaz, sade ve minimal görünümlüdür.">
+<meta name="claude:search" content="Telefonda çalışan sade bir MP3 oynatıcı. Tek bir Kütüphane ekranında büyük pixel art kapak, çalma kontrolleri, oynatma listeleri ve şarkı listesi bulunur. Dosyalardan MP3 ekler, listelere toplu şarkı ekler, listeleri yedekleyip geri yükler. Siyah beyaz, sade ve minimal görünümlüdür.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Müzik">
@@ -71,10 +71,13 @@ body.paused .eq{animation-play-state:paused}
 .card .it.r{color:#ff7b7b}
 .card .btns{display:flex;gap:8px;position:sticky;top:-18px;background:#1c1c1f;padding:6px 0;margin-bottom:4px}
 .card input[type=text]{width:100%;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--card);margin:8px 0 12px}
+header{gap:8px}
+.card .note{color:var(--mut);font-size:13px;line-height:1.5;margin:4px 0 10px}
+.card textarea{width:100%;height:140px;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--fg);font:12px/1.4 ui-monospace,Menlo,monospace;margin:8px 0 10px;resize:none}
 </style>
 </head>
 <body>
-<header><button class="btn" data-a="add">＋ MP3 ekle</button></header>
+<header><button class="btn" data-a="add">＋ MP3 ekle</button><button class="btn g" data-a="menu" aria-label="Yedekleme">⋯</button></header>
 <main id="main">
 <section id="full">
 <div class="big" id="cv"></div>
@@ -88,6 +91,7 @@ body.paused .eq{animation-play-state:paused}
 <div id="mini"><div class="art" id="mc"></div><button class="t" id="mt" data-a="top"></button><button class="p" data-a="pp" id="mp"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></button><button class="p" data-a="next"><svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button></div>
 <div id="sh"></div>
 <input type="file" id="fi" accept="audio/*,.mp3" multiple hidden>
+<input type="file" id="bf" accept="application/json,.json" hidden>
 <audio id="au" preload="auto"></audio>
 <script>
 const $=s=>document.querySelector(s),au=$('#au'),main=$('#main');
@@ -129,6 +133,23 @@ function render(){
 function sheet(h){$('#sh').innerHTML='<div class="card">'+h+'</div>';$('#sh').classList.add('on')}
 const closeSheet=()=>$('#sh').classList.remove('on');
 $('#sh').addEventListener('click',e=>{if(e.target.id==='sh')closeSheet()});
+let bkTxt='';
+const resSheet=m=>sheet('<h3>Yedek</h3><div class="note">'+esc(m)+'</div><button class="btn" data-a="close">Tamam</button>');
+async function restore(txt){
+ let d;try{d=JSON.parse(txt)}catch(e){return 'Metin okunamadı.'}
+ if(!d||!Array.isArray(d.lists))return 'Bu bir Müzik yedeği değil.';
+ const by=new Map(songs.map(s=>[s.name,s.id]));let ok=0,miss=0,nl=0;
+ for(const x of d.lists){
+  const names=Array.isArray(x.songs)?x.songs:[];
+  let l=lists.find(t=>t.name===x.name);
+  if(!l){l={id:uid(),name:String(x.name||'Liste').slice(0,60),ids:[]};lists.push(l);nl++}
+  for(const n of names){const id=by.get(n);if(id){if(!l.ids.includes(id)){l.ids.push(id);ok++}}else miss++}
+  await saveList(l);
+ }
+ render();
+ return nl+' yeni liste oluşturuldu, '+ok+' şarkı eklendi.'+(miss?' '+miss+' şarkı kütüphanede bulunamadı, önce MP3 dosyalarını ekleyip tekrar dene.':'');
+}
+$('#bf').onchange=async e=>{const f=e.target.files[0];if(!f)return;const m=await restore(await f.text());e.target.value='';resSheet(m)};
 function pickSheet(){sheet(`<h3>Hangi listeye? (${pend.length} şarkı)</h3>`+lists.map(l=>`<button class="it" data-a="pick:${l.id}">${esc(l.name)}</button>`).join('')+'<button class="it" data-a="newlist" style="color:var(--acc)">＋ Yeni liste</button>')}
 function ckSheet(){
  const l=curList(),old=$('#sh .card'),st=old?old.scrollTop:0,av=songs.filter(s=>!l.ids.includes(s.id));
@@ -224,6 +245,18 @@ document.addEventListener('click',async e=>{
  else if(a==='dellist')sheet('<h3>Liste silinsin mi?</h3><button class="it r" data-a="dellist2">Evet, sil</button><button class="it" data-a="close">Vazgeç</button>');
  else if(a==='dellist2'){const id=lid;lists=lists.filter(x=>x.id!==id);await tx('lists','readwrite',o=>o.delete(id));lid=null;closeSheet();render()}
  else if(a==='close')closeSheet();
+ else if(a==='menu')sheet('<h3>Yedekleme</h3><div class="note">Yedek sadece liste düzenini kapsar, MP3 dosyaları dahil değildir.</div><button class="it" data-a="export">Listeleri yedekle</button><button class="it" data-a="import">Yedeği geri yükle</button>');
+ else if(a==='export'){
+  if(!lists.length){resSheet('Yedeklenecek liste yok.');return}
+  bkTxt=JSON.stringify({app:'muzik',v:1,lists:lists.map(t=>({name:t.name,songs:t.ids.map(byId).filter(Boolean).map(s=>s.name)}))},null,1);
+  const f=new File([bkTxt],'muzik-yedek.json',{type:'application/json'});
+  try{if(navigator.canShare&&navigator.canShare({files:[f]})){closeSheet();await navigator.share({files:[f]});return}}catch(err){if(err&&err.name==='AbortError')return}
+  sheet('<h3>Yedek</h3><div class="note">Metni kopyalayıp Notlar gibi bir yere kaydet. Geri yükleyeceğin zaman yapıştırabilirsin.</div><textarea id="bk" readonly>'+esc(bkTxt)+'</textarea><button class="btn" data-a="copybk">Kopyala</button>');
+ }
+ else if(a==='copybk'){try{await navigator.clipboard.writeText(bkTxt);el.textContent='Kopyalandı'}catch(err){const t=$('#bk');t.select();t.setSelectionRange(0,1e6)}}
+ else if(a==='import')sheet('<h3>Yedeği geri yükle</h3><div class="note">Önce MP3 dosyalarını kütüphaneye ekle. Listeler şarkı adlarına göre eşleştirilir.</div><button class="it" data-a="pickfile">Yedek dosyasından seç</button><textarea id="bt" placeholder="veya yedek metnini buraya yapıştır"></textarea><button class="btn" data-a="pastego">Geri yükle</button>');
+ else if(a==='pickfile')$('#bf').click();
+ else if(a==='pastego'){const t=($('#bt').value||'').trim();if(t)resSheet(await restore(t))}
 });
 
 (async()=>{
