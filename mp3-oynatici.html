@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Müzik</title>
-<meta name="claude:search" content="Telefonda çalışan sade bir MP3 oynatıcı. Tek bir Kütüphane ekranında büyük pixel art kapak, çalma kontrolleri, oynatma listeleri ve şarkı listesi bulunur. Dosyalardan MP3 ekler, listelere toplu şarkı ekler, listeleri yedekleyip geri yükler. Ayarlar sekmesinde ses seviyesi seçimi ve dakika bazlı en çok dinlenen şarkı ve sanatçı istatistikleri bulunur. Siyah beyaz, sade ve minimal görünümlüdür.">
+<meta name="claude:search" content="Telefonda çalışan sade bir MP3 oynatıcı. Tek bir Kütüphane ekranında büyük pixel art kapak, çalma kontrolleri, oynatma listeleri ve şarkı listesi bulunur. Dosyalardan MP3 ekler, listelere toplu şarkı ekler, listeleri yedekleyip geri yükler. Ayarlar sekmesinde ses seviyesi seçimi ve dakika bazlı en çok dinlenen şarkı ve sanatçı istatistikleri bulunur. Siyah beyaz, sade ve minimal görünümlüdür. Büyük kapak parmakla her yöne çevrilebilir.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Müzik">
@@ -25,7 +25,7 @@ h1{margin:0;font-size:20px;font-weight:600}
 .btn:active{transform:scale(.96)}
 main{flex:1;min-height:0;overflow-y:auto;padding:0 18px 20px}
 #full{display:flex;flex-direction:column;align-items:center;padding:6px 0 2px}
-.big{width:min(52vw,210px);aspect-ratio:1;border-radius:22px;border:1px solid var(--line);box-shadow:0 12px 36px rgba(0,0,0,.5);background-size:100% 100%;image-rendering:pixelated;margin-bottom:14px}
+.big{width:min(52vw,210px);aspect-ratio:1;border-radius:22px;border:1px solid var(--line);box-shadow:0 0 36px rgba(0,0,0,.5);touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;will-change:transform;background-size:100% 100%;image-rendering:pixelated;margin-bottom:14px}
 #ft{font-size:17px;font-weight:600;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #fa{color:var(--mut);font-size:13px;min-height:17px;margin:2px 0 6px}
 #sk{-webkit-appearance:none;appearance:none;width:100%;height:20px;background:transparent;margin:6px 0 0}
@@ -242,6 +242,32 @@ function renderSet(){
 }
 function showTab(v){tabv=v;document.body.classList.toggle('set',v==='set');document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.a==='tab:'+v));if(v==='set')renderSet();main.scrollTo(0,0)}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)flush()});
+(function(){
+ const el=$('#cv'),H=Math.PI/2;
+ let rot=0,vel=0,drag=false,last=0,lt=0,lm=0,raf=0,pt=0;
+ const draw=()=>{el.style.transform='rotate('+rot+'rad)'};
+ const ang=e=>{const r=el.getBoundingClientRect(),x=e.clientX-(r.left+r.width/2),y=e.clientY-(r.top+r.height/2);return[Math.atan2(y,x),Math.hypot(x,y)]};
+ function loop(ts){
+  const dt=Math.min(32,(ts-pt)||16);pt=ts;
+  if(Math.abs(vel)>.0004){rot+=vel*dt;vel*=Math.exp(-dt/800)}
+  else{vel=0;const tg=Math.round(rot/H)*H;rot+=(tg-rot)*(1-Math.exp(-dt/110));if(Math.abs(tg-rot)<.002){rot=tg%(4*H);draw();raf=0;return}}
+  draw();raf=requestAnimationFrame(loop);
+ }
+ el.addEventListener('pointerdown',e=>{
+  drag=true;vel=0;cancelAnimationFrame(raf);raf=0;
+  el.setPointerCapture(e.pointerId);last=ang(e)[0];lt=lm=e.timeStamp;
+ });
+ el.addEventListener('pointermove',e=>{
+  if(!drag)return;
+  const [a,d]=ang(e);if(d<20)return;
+  let da=a-last;if(da>Math.PI)da-=2*Math.PI;if(da<-Math.PI)da+=2*Math.PI;
+  const dt=Math.max(1,e.timeStamp-lt);
+  rot+=da;last=a;lt=lm=e.timeStamp;
+  vel=vel*.5+(da/dt)*.5;draw();
+ });
+ const end=e=>{if(!drag)return;drag=false;if(e.timeStamp-lm>90)vel=0;vel=Math.max(-.05,Math.min(.05,vel));pt=0;raf=requestAnimationFrame(loop)};
+ el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end);
+})();
 function pickSheet(){sheet(`<h3>Hangi listeye? (${pend.length} şarkı)</h3>`+lists.map(l=>`<button class="it" data-a="pick:${l.id}">${esc(l.name)}</button>`).join('')+'<button class="it" data-a="newlist" style="color:var(--acc)">＋ Yeni liste</button>')}
 function ckSheet(){
  const l=curList(),old=$('#sh .card'),st=old?old.scrollTop:0,av=songs.filter(s=>!l.ids.includes(s.id));
