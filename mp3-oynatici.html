@@ -179,23 +179,47 @@ async function restore(txt){
  return nl+' yeni liste oluşturuldu, '+ok+' şarkı eklendi.'+(miss?' '+miss+' şarkı kütüphanede bulunamadı, önce MP3 dosyalarını ekleyip tekrar dene.':'');
 }
 $('#bf').onchange=async e=>{const f=e.target.files[0];if(!f)return;const m=await restore(await f.text());e.target.value='';resSheet(m)};
-let stats={},playId=null,playName='',acc=0,lastT=0,tabv='lib',ctxA=null,gainN=null;
-const VOL={quiet:.45,normal:1,loud:1.8};
+let stats={},playId=null,playName='',acc=0,lastT=0,tabv='lib';
+const STEP={quiet:-4,normal:0,loud:2};
 const getVol=()=>{try{return localStorage.getItem('vol')||'normal'}catch(e){return 'normal'}};
-function applyVol(){
- const k=getVol();
- if(k==='normal'&&!ctxA)return;
- if(!ctxA){
-  try{
-   const C=window.AudioContext||window.webkitAudioContext;ctxA=new C();
-   const src=ctxA.createMediaElementSource(au),cp=ctxA.createDynamicsCompressor();
-   gainN=ctxA.createGain();
-   cp.threshold.value=-6;cp.knee.value=6;cp.ratio.value=12;cp.attack.value=.003;cp.release.value=.2;
-   src.connect(gainN);gainN.connect(cp);cp.connect(ctxA.destination);
-  }catch(e){ctxA=null;return}
+function mp3Gain(b,step){
+ const n=b.length;let o=0,cnt=0;
+ if(n>10&&b[0]===73&&b[1]===68&&b[2]===51){o=10+(((b[6]&127)<<21)|((b[7]&127)<<14)|((b[8]&127)<<7)|(b[9]&127));if(b[5]&16)o+=10}
+ const BR1=[0,32,40,48,56,64,80,96,112,128,160,192,224,256,320],BR2=[0,8,16,24,32,40,48,56,64,80,96,112,128,144,160],SR=[[11025,12000,8000],[0,0,0],[22050,24000,16000],[44100,48000,32000]];
+ while(o+4<=n){
+  if(b[o]!==255||(b[o+1]&224)!==224){o++;continue}
+  const v=(b[o+1]>>3)&3,ly=(b[o+1]>>1)&3,bi=b[o+2]>>4,si=(b[o+2]>>2)&3;
+  if(v===1||ly!==1||bi===0||bi===15||si===3){o++;continue}
+  const m1=v===3,len=Math.floor((m1?144:72)*(m1?BR1:BR2)[bi]*1000/SR[v][si])+((b[o+2]>>1)&1);
+  const mono=(b[o+3]>>6)===3,crc=!(b[o+1]&1),nch=mono?1:2,side=m1?(mono?17:32):(mono?9:17),s=o+4+(crc?2:0);
+  if(s+side>n)break;
+  const tag=String.fromCharCode(b[s+side]||0,b[s+side+1]||0,b[s+side+2]||0,b[s+side+3]||0);
+  if(tag!=='Xing'&&tag!=='Info'&&tag!=='VBRI'){
+   const base=m1?9+(mono?5:3)+nch*4:8+(mono?1:2),blk=m1?59:63,grs=m1?2:1;
+   for(let g=0;g<grs;g++)for(let c=0;c<nch;c++){
+    const p=s*8+base+(g*nch+c)*blk+21,i=p>>3,sh=8-(p&7),w=(b[i]<<8)|b[i+1],gg=(w>>sh)&255,ng=Math.max(0,Math.min(255,gg+step));
+    const nw=(w&~(255<<sh))|(ng<<sh);b[i]=nw>>8;b[i+1]=nw&255;
+   }
+   if(crc){let c=65535;const f=x=>{c^=x<<8;for(let k=0;k<8;k++)c=c&32768?((c<<1)^32773)&65535:(c<<1)&65535};f(b[o+2]);f(b[o+3]);for(let k=0;k<side;k++)f(b[s+k]);b[o+4]=c>>8;b[o+5]=c&255}
+   cnt++;
+  }
+  o+=len;
  }
- gainN.gain.value=VOL[k]||1;
- if(ctxA.state!=='running'){try{ctxA.resume()}catch(e){}}
+ return cnt>8;
+}
+async function srcUrl(blob){
+ const st=STEP[getVol()]||0;
+ if(st){try{const b=new Uint8Array(await blob.arrayBuffer());if(mp3Gain(b,st))return URL.createObjectURL(new Blob([b],{type:'audio/mpeg'}))}catch(e){}}
+ return URL.createObjectURL(blob);
+}
+async function regain(){
+ if(!playId||!au.src)return;
+ const b=await tx('blobs','readonly',o=>o.get(playId));if(!b)return;
+ const t=au.currentTime,was=!au.paused,old=url;
+ url=await srcUrl(b.blob);
+ au.addEventListener('loadedmetadata',()=>{au.currentTime=t;lastT=t;if(was)au.play().catch(()=>{})},{once:true});
+ au.src=url;
+ if(old)URL.revokeObjectURL(old);
 }
 async function flush(){
  if(!playId||acc<1)return;
@@ -212,7 +236,7 @@ function renderSet(){
  const topA=Object.entries(am).sort((a,b)=>b[1]-a[1]).slice(0,5);
  const seg=(k,t)=>`<button class="${v===k?'on':''}" data-a="vol:${k}">${t}</button>`;
  const sr=(i,nm,sub,sec,seed)=>`<div class="sr"><span class="rk">${i+1}</span><div class="art" style="background-image:${cover(seed)}"></div><div class="sn">${esc(nm)}${sub?`<small>${esc(sub)}</small>`:''}</div><span class="sm">${fmtMin(sec)}</span></div>`;
- $('#set').innerHTML=`<div class="sec"><h2>Ses seviyesi</h2><div class="seg">${seg('quiet','Sessiz')}${seg('normal','Normal')}${seg('loud','Yüksek')}</div><div class="note">Müziğin genel ses düzeyini değiştirir. Telefonun ses tuşları yine çalışır.</div></div>`
+ $('#set').innerHTML=`<div class="sec"><h2>Ses seviyesi</h2><div class="seg">${seg('quiet','Sessiz')}${seg('normal','Normal')}${seg('loud','Yüksek')}</div><div class="note">Sessiz yaklaşık −6 dB, Yüksek yaklaşık +3 dB. Sadece MP3 dosyalarında çalışır, dosyaların değişmez. Telefonun ses tuşları yine çalışır.</div></div>`
  +`<div class="sec"><h2>Dinleme istatistikleri</h2>`+(tot?`<div class="tot"><b>${fmtMin(tot)}</b><span>toplam dinleme</span></div><h3>En çok dinlenen şarkılar</h3>${topS.map((r,i)=>sr(i,parse(r.name)[1],parse(r.name)[0],r.sec,r.name)).join('')}<h3>En çok dinlenen sanatçılar</h3>${topA.length?topA.map((x,i)=>sr(i,x[0],'',x[1],x[0])).join(''):'<div class="note">Sanatçı için dosya adı “Sanatçı - Şarkı” biçiminde olmalı.</div>'}<div class="acts"><button class="btn g" data-a="rststats">İstatistikleri sıfırla</button></div>`:'<div class="note">Henüz dinleme verisi yok. Şarkı dinledikçe burada görünür.</div>')+`</div>`
  +`<div class="sec"><h2>Yedekleme</h2><div class="note">Yedek sadece liste düzenini kapsar, MP3 dosyaları dahil değildir.</div><div class="acts"><button class="btn g" data-a="export">Listeleri yedekle</button><button class="btn g" data-a="import">Yedeği geri yükle</button></div></div>`;
 }
@@ -232,7 +256,7 @@ async function load(){
  const b=await tx('blobs','readonly',o=>o.get(id));if(!b)return;
  flush();playId=id;playName=s.name;acc=0;lastT=0;
  if(url)URL.revokeObjectURL(url);
- url=URL.createObjectURL(b.blob);au.src=url;
+ url=await srcUrl(b.blob);au.src=url;
  try{await au.play()}catch(e){}
  const [ar,ti]=parse(s.name),c=cover(s.name);
  has=true;updMini();
@@ -246,7 +270,7 @@ const next=()=>{if(!q.length)return;qi=shuf&&q.length>1?(()=>{let j;do j=Math.ra
 const prev=()=>{if(!q.length)return;if(au.currentTime>3){au.currentTime=0;return}qi=(qi-1+q.length)%q.length;load()};
 const pp=()=>{if(!au.src)return;au.paused?au.play():au.pause()};
 const IC={play:'<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>',pause:'<svg viewBox="0 0 24 24"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>'};
-function icons(){const t=au.paused?IC.play:IC.pause;$('#mp').innerHTML=t;$('#fp').innerHTML=t;if(au.paused)flush();else if(ctxA&&ctxA.state!=='running'){try{ctxA.resume()}catch(e){}}document.body.classList.toggle('paused',au.paused);if('mediaSession' in navigator)navigator.mediaSession.playbackState=au.paused?'paused':'playing'}
+function icons(){const t=au.paused?IC.play:IC.pause;$('#mp').innerHTML=t;$('#fp').innerHTML=t;if(au.paused)flush();document.body.classList.toggle('paused',au.paused);if('mediaSession' in navigator)navigator.mediaSession.playbackState=au.paused?'paused':'playing'}
 au.onplay=au.onpause=icons;
 au.onended=()=>{if(rep===2){au.currentTime=0;au.play()}else if(!rep&&!shuf&&qi===q.length-1){icons()}else next()};
 const sk=$('#sk'),fill=()=>sk.style.setProperty('--p',sk.value/10+'%');
@@ -268,7 +292,6 @@ $('#fi').onchange=async e=>{
 };
 
 document.addEventListener('click',async e=>{
- applyVol();
  const el=e.target.closest('[data-a]');if(!el)return;
  const [a,v]=el.dataset.a.split(':'),l=curList();
  if(a==='add')$('#fi').click();
@@ -316,7 +339,7 @@ document.addEventListener('click',async e=>{
  else if(a==='dellist2'){const id=lid;lists=lists.filter(x=>x.id!==id);await tx('lists','readwrite',o=>o.delete(id));lid=null;closeSheet();render()}
  else if(a==='close')closeSheet();
  else if(a==='tab')showTab(v);
- else if(a==='vol'){try{localStorage.setItem('vol',v)}catch(err){}applyVol();renderSet()}
+ else if(a==='vol'){try{localStorage.setItem('vol',v)}catch(err){}renderSet();regain()}
  else if(a==='rststats')sheet('<h3>İstatistikler sıfırlansın mı?</h3><button class="it r" data-a="rststats2">Evet, sıfırla</button><button class="it" data-a="close">Vazgeç</button>');
  else if(a==='rststats2'){stats={};acc=0;await tx('stats','readwrite',o=>o.clear());closeSheet();renderSet()}
  else if(a==='menu')sheet('<h3>Yedekleme</h3><div class="note">Yedek sadece liste düzenini kapsar, MP3 dosyaları dahil değildir.</div><button class="it" data-a="export">Listeleri yedekle</button><button class="it" data-a="import">Yedeği geri yükle</button>');
