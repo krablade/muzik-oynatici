@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Müzik</title>
-<meta name="claude:search" content="Telefonda çalışan sade bir MP3 oynatıcı. Tek bir Kütüphane ekranında büyük pixel art kapak, çalma kontrolleri, oynatma listeleri ve şarkı listesi bulunur. Dosyalardan MP3 ekler, listelere toplu şarkı ekler, listeleri yedekleyip geri yükler. Siyah beyaz, sade ve minimal görünümlüdür.">
+<meta name="claude:search" content="Telefonda çalışan sade bir MP3 oynatıcı. Tek bir Kütüphane ekranında büyük pixel art kapak, çalma kontrolleri, oynatma listeleri ve şarkı listesi bulunur. Dosyalardan MP3 ekler, listelere toplu şarkı ekler, listeleri yedekleyip geri yükler. Ayarlar sekmesinde ses seviyesi seçimi ve dakika bazlı en çok dinlenen şarkı ve sanatçı istatistikleri bulunur. Siyah beyaz, sade ve minimal görünümlüdür.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Müzik">
@@ -74,10 +74,37 @@ body.paused .eq{animation-play-state:paused}
 header{gap:8px}
 .card .note{color:var(--mut);font-size:13px;line-height:1.5;margin:4px 0 10px}
 .card textarea{width:100%;height:140px;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--fg);font:12px/1.4 ui-monospace,Menlo,monospace;margin:8px 0 10px;resize:none}
+header.hs{display:none;justify-content:flex-start}
+body.set header.hl{display:none}
+body.set header.hs{display:flex}
+#set{display:none}
+body.set #set{display:block}
+body.set #full,body.set #lib{display:none}
+nav{display:flex;border-top:1px solid var(--line);background:rgba(14,14,16,.6)}
+nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 0 6px;font-size:11px;color:var(--mut)}
+nav button.on{color:var(--fg)}
+nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.sec{margin:18px 0 6px}
+.sec h2{font-size:12px;font-weight:600;color:var(--mut);letter-spacing:.08em;text-transform:uppercase;margin:0 4px 10px}
+.sec h3{font-size:14px;font-weight:600;margin:16px 4px 8px}
+.seg{display:flex;background:var(--card);border-radius:14px;padding:4px}
+.seg button{flex:1;padding:10px 0;border-radius:11px;color:var(--mut);font-size:14px}
+.seg button.on{background:var(--acc);color:#111;font-weight:600}
+.note{color:var(--mut);font-size:13px;line-height:1.5;margin:8px 4px}
+.tot{display:flex;flex-direction:column;background:var(--card);border-radius:16px;padding:14px 16px}
+.tot b{font-size:26px;font-weight:600}
+.tot span{color:var(--mut);font-size:12px}
+.sr{display:flex;align-items:center;gap:12px;padding:8px 4px}
+.rk{width:16px;color:var(--mut);font-size:13px;text-align:center}
+.sn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sn small{display:block;color:var(--mut);font-size:12px}
+.sm{color:var(--mut);font-size:13px;flex:none}
+#set .art{width:40px;height:40px}
 </style>
 </head>
 <body>
-<header><button class="btn" data-a="add">＋ MP3 ekle</button><button class="btn g" data-a="menu" aria-label="Yedekleme">⋯</button></header>
+<header class="hl"><button class="btn" data-a="add">＋ MP3 ekle</button></header>
+<header class="hs"><h1>Ayarlar</h1></header>
 <main id="main">
 <section id="full">
 <div class="big" id="cv"></div>
@@ -87,8 +114,10 @@ header{gap:8px}
 <div class="ctl"><button data-a="shuf" id="bsh" aria-label="Karıştır"><svg class="st" viewBox="0 0 24 24"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg></button><button data-a="prev" aria-label="Önceki"><svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button><button class="pp" data-a="pp" id="fp" aria-label="Oynat veya duraklat"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></button><button data-a="next" aria-label="Sonraki"><svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button><button data-a="rep" id="brp" aria-label="Tekrarla"><svg class="st" viewBox="0 0 24 24"><path d="m17 2 4 4-4 4M3 11v-1a4 4 0 0 1 4-4h14M7 22l-4-4 4-4M21 13v1a4 4 0 0 1-4 4H3"/></svg></button></div>
 </section>
 <div id="lib"></div>
+<div id="set"></div>
 </main>
 <div id="mini"><div class="art" id="mc"></div><button class="t" id="mt" data-a="top"></button><button class="p" data-a="pp" id="mp"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></button><button class="p" data-a="next"><svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button></div>
+<nav><button class="on" data-a="tab:lib"><svg viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>Kütüphane</button><button data-a="tab:set"><svg viewBox="0 0 24 24"><path d="M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4"/></svg>Ayarlar</button></nav>
 <div id="sh"></div>
 <input type="file" id="fi" accept="audio/*,.mp3" multiple hidden>
 <input type="file" id="bf" accept="application/json,.json" hidden>
@@ -113,7 +142,7 @@ function cover(n){
  let s=R([[0,0,32,32]],'#000')+R(NOTE,'#fff');
  return cv[n]=`url(data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' shape-rendering='crispEdges'>${s}</svg>`).replace(/'/g,'%27')})`;
 }
-function openDB(){return new Promise((res,rej)=>{const r=indexedDB.open('mp3p',1);r.onupgradeneeded=()=>{['songs','blobs','lists'].forEach(n=>r.result.createObjectStore(n,{keyPath:'id'}))};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
+function openDB(){return new Promise((res,rej)=>{const r=indexedDB.open('mp3p',2);r.onupgradeneeded=()=>{['songs','blobs','lists','stats'].forEach(n=>{if(!r.result.objectStoreNames.contains(n))r.result.createObjectStore(n,{keyPath:'id'})})};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
 function tx(s,m,f){return new Promise(res=>{if(!db)return res();try{const t=db.transaction(s,m);const r=f(t.objectStore(s));t.oncomplete=()=>res(r&&r.result);t.onerror=()=>res()}catch(e){res()}})}
 const saveList=l=>tx('lists','readwrite',o=>o.put(l));
 
@@ -150,6 +179,45 @@ async function restore(txt){
  return nl+' yeni liste oluşturuldu, '+ok+' şarkı eklendi.'+(miss?' '+miss+' şarkı kütüphanede bulunamadı, önce MP3 dosyalarını ekleyip tekrar dene.':'');
 }
 $('#bf').onchange=async e=>{const f=e.target.files[0];if(!f)return;const m=await restore(await f.text());e.target.value='';resSheet(m)};
+let stats={},playId=null,playName='',acc=0,lastT=0,tabv='lib',ctxA=null,gainN=null;
+const VOL={quiet:.45,normal:1,loud:1.8};
+const getVol=()=>{try{return localStorage.getItem('vol')||'normal'}catch(e){return 'normal'}};
+function applyVol(){
+ const k=getVol();
+ if(k==='normal'&&!ctxA)return;
+ if(!ctxA){
+  try{
+   const C=window.AudioContext||window.webkitAudioContext;ctxA=new C();
+   const src=ctxA.createMediaElementSource(au),cp=ctxA.createDynamicsCompressor();
+   gainN=ctxA.createGain();
+   cp.threshold.value=-6;cp.knee.value=6;cp.ratio.value=12;cp.attack.value=.003;cp.release.value=.2;
+   src.connect(gainN);gainN.connect(cp);cp.connect(ctxA.destination);
+  }catch(e){ctxA=null;return}
+ }
+ gainN.gain.value=VOL[k]||1;
+ if(ctxA.state!=='running'){try{ctxA.resume()}catch(e){}}
+}
+async function flush(){
+ if(!playId||acc<1)return;
+ const sec=acc,r=stats[playId]||(stats[playId]={id:playId,name:playName,sec:0});
+ acc=0;r.sec+=sec;r.name=playName;
+ await tx('stats','readwrite',o=>o.put({...r}));
+ if(tabv==='set')renderSet();
+}
+const fmtMin=s=>{if(s<30)return s<1?'0 dk':'<1 dk';const m=Math.round(s/60),h=Math.floor(m/60),mm=m%60;return h?h+' sa'+(mm?' '+mm+' dk':''):mm+' dk'};
+function renderSet(){
+ const v=getVol(),all=Object.values(stats).filter(r=>r.sec>=1),tot=all.reduce((a,r)=>a+r.sec,0);
+ const topS=[...all].sort((a,b)=>b.sec-a.sec).slice(0,5),am={};
+ all.forEach(r=>{const ar=parse(r.name)[0];if(ar)am[ar]=(am[ar]||0)+r.sec});
+ const topA=Object.entries(am).sort((a,b)=>b[1]-a[1]).slice(0,5);
+ const seg=(k,t)=>`<button class="${v===k?'on':''}" data-a="vol:${k}">${t}</button>`;
+ const sr=(i,nm,sub,sec,seed)=>`<div class="sr"><span class="rk">${i+1}</span><div class="art" style="background-image:${cover(seed)}"></div><div class="sn">${esc(nm)}${sub?`<small>${esc(sub)}</small>`:''}</div><span class="sm">${fmtMin(sec)}</span></div>`;
+ $('#set').innerHTML=`<div class="sec"><h2>Ses seviyesi</h2><div class="seg">${seg('quiet','Sessiz')}${seg('normal','Normal')}${seg('loud','Yüksek')}</div><div class="note">Müziğin genel ses düzeyini değiştirir. Telefonun ses tuşları yine çalışır.</div></div>`
+ +`<div class="sec"><h2>Dinleme istatistikleri</h2>`+(tot?`<div class="tot"><b>${fmtMin(tot)}</b><span>toplam dinleme</span></div><h3>En çok dinlenen şarkılar</h3>${topS.map((r,i)=>sr(i,parse(r.name)[1],parse(r.name)[0],r.sec,r.name)).join('')}<h3>En çok dinlenen sanatçılar</h3>${topA.length?topA.map((x,i)=>sr(i,x[0],'',x[1],x[0])).join(''):'<div class="note">Sanatçı için dosya adı “Sanatçı - Şarkı” biçiminde olmalı.</div>'}<div class="acts"><button class="btn g" data-a="rststats">İstatistikleri sıfırla</button></div>`:'<div class="note">Henüz dinleme verisi yok. Şarkı dinledikçe burada görünür.</div>')+`</div>`
+ +`<div class="sec"><h2>Yedekleme</h2><div class="note">Yedek sadece liste düzenini kapsar, MP3 dosyaları dahil değildir.</div><div class="acts"><button class="btn g" data-a="export">Listeleri yedekle</button><button class="btn g" data-a="import">Yedeği geri yükle</button></div></div>`;
+}
+function showTab(v){tabv=v;document.body.classList.toggle('set',v==='set');document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.a==='tab:'+v));if(v==='set')renderSet();main.scrollTo(0,0)}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)flush()});
 function pickSheet(){sheet(`<h3>Hangi listeye? (${pend.length} şarkı)</h3>`+lists.map(l=>`<button class="it" data-a="pick:${l.id}">${esc(l.name)}</button>`).join('')+'<button class="it" data-a="newlist" style="color:var(--acc)">＋ Yeni liste</button>')}
 function ckSheet(){
  const l=curList(),old=$('#sh .card'),st=old?old.scrollTop:0,av=songs.filter(s=>!l.ids.includes(s.id));
@@ -162,6 +230,7 @@ new IntersectionObserver(([e])=>{vis=e.intersectionRatio>.15;updMini()},{root:ma
 async function load(){
  const id=q[qi],s=byId(id);if(!s)return;
  const b=await tx('blobs','readonly',o=>o.get(id));if(!b)return;
+ flush();playId=id;playName=s.name;acc=0;lastT=0;
  if(url)URL.revokeObjectURL(url);
  url=URL.createObjectURL(b.blob);au.src=url;
  try{await au.play()}catch(e){}
@@ -177,11 +246,11 @@ const next=()=>{if(!q.length)return;qi=shuf&&q.length>1?(()=>{let j;do j=Math.ra
 const prev=()=>{if(!q.length)return;if(au.currentTime>3){au.currentTime=0;return}qi=(qi-1+q.length)%q.length;load()};
 const pp=()=>{if(!au.src)return;au.paused?au.play():au.pause()};
 const IC={play:'<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>',pause:'<svg viewBox="0 0 24 24"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>'};
-function icons(){const t=au.paused?IC.play:IC.pause;$('#mp').innerHTML=t;$('#fp').innerHTML=t;document.body.classList.toggle('paused',au.paused);if('mediaSession' in navigator)navigator.mediaSession.playbackState=au.paused?'paused':'playing'}
+function icons(){const t=au.paused?IC.play:IC.pause;$('#mp').innerHTML=t;$('#fp').innerHTML=t;if(au.paused)flush();else if(ctxA&&ctxA.state!=='running'){try{ctxA.resume()}catch(e){}}document.body.classList.toggle('paused',au.paused);if('mediaSession' in navigator)navigator.mediaSession.playbackState=au.paused?'paused':'playing'}
 au.onplay=au.onpause=icons;
 au.onended=()=>{if(rep===2){au.currentTime=0;au.play()}else if(!rep&&!shuf&&qi===q.length-1){icons()}else next()};
 const sk=$('#sk'),fill=()=>sk.style.setProperty('--p',sk.value/10+'%');
-au.ontimeupdate=()=>{const d=au.duration||0;$('#t1').textContent=fmt(au.currentTime);$('#t2').textContent=fmt(d);if(!seeking&&d){sk.value=au.currentTime/d*1000;fill()}
+au.ontimeupdate=()=>{const dt=au.currentTime-lastT;if(!au.paused&&!seeking&&dt>0&&dt<2)acc+=dt;lastT=au.currentTime;if(acc>=15)flush();const d=au.duration||0;$('#t1').textContent=fmt(au.currentTime);$('#t2').textContent=fmt(d);if(!seeking&&d){sk.value=au.currentTime/d*1000;fill()}
  try{if(d)navigator.mediaSession.setPositionState({duration:d,position:au.currentTime,playbackRate:1})}catch(e){}};
 sk.oninput=()=>{seeking=true;fill()};sk.onchange=()=>{if(au.duration)au.currentTime=sk.value/1000*au.duration;seeking=false};
 if('mediaSession' in navigator){const ms=navigator.mediaSession;
@@ -199,13 +268,14 @@ $('#fi').onchange=async e=>{
 };
 
 document.addEventListener('click',async e=>{
+ applyVol();
  const el=e.target.closest('[data-a]');if(!el)return;
  const [a,v]=el.dataset.a.split(':'),l=curList();
  if(a==='add')$('#fi').click();
  else if(a==='pl'){sel=null;lid=v||null;render()}
  else if(a==='play')play(+v);
  else if(a==='pp')pp();else if(a==='next')next();else if(a==='prev')prev();
- else if(a==='top')main.scrollTo({top:0,behavior:'smooth'});
+ else if(a==='top'){if(tabv!=='lib')showTab('lib');main.scrollTo({top:0,behavior:'smooth'})}
  else if(a==='shuf'){shuf=!shuf;$('#bsh').classList.toggle('on',shuf)}
  else if(a==='rep'){rep=(rep+1)%3;const b=$('#brp');b.classList.toggle('on',rep>0);b.classList.toggle('one',rep===2)}
  else if(a==='newlist'){sheet('<h3>Yeni liste</h3><input type="text" id="ln" placeholder="Liste adı" maxlength="60"><button class="btn" data-a="savelist">Kaydet</button>');setTimeout(()=>$('#ln')&&$('#ln').focus(),50)}
@@ -245,6 +315,10 @@ document.addEventListener('click',async e=>{
  else if(a==='dellist')sheet('<h3>Liste silinsin mi?</h3><button class="it r" data-a="dellist2">Evet, sil</button><button class="it" data-a="close">Vazgeç</button>');
  else if(a==='dellist2'){const id=lid;lists=lists.filter(x=>x.id!==id);await tx('lists','readwrite',o=>o.delete(id));lid=null;closeSheet();render()}
  else if(a==='close')closeSheet();
+ else if(a==='tab')showTab(v);
+ else if(a==='vol'){try{localStorage.setItem('vol',v)}catch(err){}applyVol();renderSet()}
+ else if(a==='rststats')sheet('<h3>İstatistikler sıfırlansın mı?</h3><button class="it r" data-a="rststats2">Evet, sıfırla</button><button class="it" data-a="close">Vazgeç</button>');
+ else if(a==='rststats2'){stats={};acc=0;await tx('stats','readwrite',o=>o.clear());closeSheet();renderSet()}
  else if(a==='menu')sheet('<h3>Yedekleme</h3><div class="note">Yedek sadece liste düzenini kapsar, MP3 dosyaları dahil değildir.</div><button class="it" data-a="export">Listeleri yedekle</button><button class="it" data-a="import">Yedeği geri yükle</button>');
  else if(a==='export'){
   if(!lists.length){resSheet('Yedeklenecek liste yok.');return}
@@ -264,6 +338,7 @@ document.addEventListener('click',async e=>{
  try{db=await openDB();
   songs=(await tx('songs','readonly',o=>o.getAll()))||[];
   lists=(await tx('lists','readonly',o=>o.getAll()))||[];
+  ((await tx('stats','readonly',o=>o.getAll()))||[]).forEach(r=>{stats[r.id]=r});
   songs.sort((a,b)=>a.name.localeCompare(b.name,'tr'));
  }catch(e){db=null}
  render();
