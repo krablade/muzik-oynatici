@@ -225,6 +225,7 @@ async function srcUrl(blob){
 }
 async function regain(){
  if(!playId||!au.src)return;
+ dropNext();setTimeout(prefetch,0);
  const b=await tx('blobs','readonly',o=>o.get(playId));if(!b)return;
  const t=au.currentTime,was=!au.paused,old=url;
  url=await srcUrl(b.blob);
@@ -298,23 +299,54 @@ function ckSheet(){
 const updMini=()=>$('#mini').classList.toggle('on',has&&!vis);
 new IntersectionObserver(([e])=>{vis=e.intersectionRatio>.15;updMini()},{root:main,threshold:[0,.15,.5]}).observe($('#full'));
 
-async function load(){
+/* Bir sonraki sarki onceden hazirlanir; sarki bitince bekleme olmadan
+ * hemen baslar. iOS arka planda beklemeli (await) gecisleri durduruyor. */
+let nxt={from:-1,qi:-1,id:null,url:null};
+function dropNext(){if(nxt.url)try{URL.revokeObjectURL(nxt.url)}catch(e){}nxt={from:-1,qi:-1,id:null,url:null}}
+function pickNext(){
+ if(!q.length)return -1;
+ if(shuf&&q.length>1){let j;do j=Math.random()*q.length|0;while(j===qi);return j}
+ return (qi+1)%q.length;
+}
+async function prefetch(){
+ dropNext();
+ if(!q.length||rep===2)return;
+ if(!rep&&!shuf&&qi===q.length-1)return;
+ const from=qi,ni=pickNext(),id=q[ni];if(ni<0||!id)return;
+ try{
+  const b=await tx('blobs','readonly',o=>o.get(id));if(!b||qi!==from)return;
+  const u=await srcUrl(b.blob);
+  if(qi!==from||q[ni]!==id){URL.revokeObjectURL(u);return}
+  nxt={from,qi:ni,id,url:u};
+ }catch(e){}
+}
+async function load(pre){
  const id=q[qi],s=byId(id);if(!s)return;
- const b=await tx('blobs','readonly',o=>o.get(id));if(!b)return;
+ let u=null;
+ if(pre&&pre.id===id&&pre.url)u=pre.url;
+ else{
+  try{const b=await tx('blobs','readonly',o=>o.get(id));if(!b)return;u=await srcUrl(b.blob)}catch(e){return}
+ }
  flush();playId=id;playName=s.name;acc=0;lastT=0;
- if(url)URL.revokeObjectURL(url);
- url=await srcUrl(b.blob);au.src=url;
- try{await au.play()}catch(e){}
+ if(url&&url!==u)URL.revokeObjectURL(url);
+ url=u;au.src=url;
+ const pr=au.play();
  const [ar,ti]=parse(s.name),c=cover(s.name);
  has=true;updMini();
  $('#mt').textContent=ti;$('#ft').textContent=ti;$('#fa').textContent=ar;
  $('#cv').style.backgroundImage=c;$('#mc').style.backgroundImage=c;
- if('mediaSession' in navigator)navigator.mediaSession.metadata=new MediaMetadata({title:ti,artist:ar||'Müzik'});
+ if('mediaSession' in navigator)navigator.mediaSession.metadata=new MediaMetadata({title:ti,artist:ar||'VexPlayer'});
  render();
+ try{await pr}catch(e){}
+ prefetch();
 }
-function play(i){q=ctx();if(!q.length)return;qi=Math.max(0,Math.min(i,q.length-1));load()}
-const next=()=>{if(!q.length)return;qi=shuf&&q.length>1?(()=>{let j;do j=Math.random()*q.length|0;while(j===qi);return j})():(qi+1)%q.length;load()};
-const prev=()=>{if(!q.length)return;if(au.currentTime>3){au.currentTime=0;return}qi=(qi-1+q.length)%q.length;load()};
+function play(i){dropNext();q=ctx();if(!q.length)return;qi=Math.max(0,Math.min(i,q.length-1));load()}
+const next=()=>{
+ if(!q.length)return;
+ if(nxt.url&&nxt.from===qi&&q[nxt.qi]===nxt.id){const p=nxt;nxt={from:-1,qi:-1,id:null,url:null};qi=p.qi;load(p);return}
+ dropNext();qi=pickNext();load();
+};
+const prev=()=>{if(!q.length)return;if(au.currentTime>3){au.currentTime=0;return}dropNext();qi=(qi-1+q.length)%q.length;load()};
 const pp=()=>{if(!au.src)return;au.paused?au.play():au.pause()};
 const IC={play:'<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>',pause:'<svg viewBox="0 0 24 24"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>'};
 function icons(){const t=au.paused?IC.play:IC.pause;$('#mp').innerHTML=t;$('#fp').innerHTML=t;if(au.paused)flush();document.body.classList.toggle('paused',au.paused);if('mediaSession' in navigator)navigator.mediaSession.playbackState=au.paused?'paused':'playing'}
@@ -366,8 +398,8 @@ document.addEventListener('click',async e=>{
  else if(a==='play')play(+v);
  else if(a==='pp')pp();else if(a==='next')next();else if(a==='prev')prev();
  else if(a==='top'){if(tabv!=='lib')showTab('lib');main.scrollTo({top:0,behavior:'smooth'})}
- else if(a==='shuf'){shuf=!shuf;$('#bsh').classList.toggle('on',shuf)}
- else if(a==='rep'){rep=(rep+1)%3;const b=$('#brp');b.classList.toggle('on',rep>0);b.classList.toggle('one',rep===2)}
+ else if(a==='shuf'){shuf=!shuf;$('#bsh').classList.toggle('on',shuf);if(has)prefetch()}
+ else if(a==='rep'){rep=(rep+1)%3;const b=$('#brp');b.classList.toggle('on',rep>0);b.classList.toggle('one',rep===2);if(has)prefetch()}
  else if(a==='newlist'){sheet('<h3>Yeni liste</h3><input type="text" id="ln" placeholder="Liste adı" maxlength="60"><button class="btn" data-a="savelist">Kaydet</button>');setTimeout(()=>$('#ln')&&$('#ln').focus(),50)}
  else if(a==='savelist'){
   const n=($('#ln').value||'').trim();if(!n)return;

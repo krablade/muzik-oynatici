@@ -3,7 +3,7 @@
  * Şarkılar IndexedDB'de durur; onlara dokunmaz.
  * Sürümü değiştirince eski önbellek kendiliğinden temizlenir.
  */
-const VERSION = 'v1';
+const VERSION = 'v2';
 const CACHE = 'muzik-' + VERSION;
 
 const APP_SHELL = [
