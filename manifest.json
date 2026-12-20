@@ -1,6 +1,6 @@
 {
-  "name": "Müzik",
-  "short_name": "Müzik",
+  "name": "VexPlayer",
+  "short_name": "VexPlayer",
   "description": "Telefonda çevrimdışı çalışan sade MP3 oynatıcı.",
   "lang": "tr",
   "dir": "ltr",
@@ -11,7 +11,10 @@
   "orientation": "portrait",
   "background_color": "#0e0e10",
   "theme_color": "#0e0e10",
-  "categories": ["music", "entertainment"],
+  "categories": [
+    "music",
+    "entertainment"
+  ],
   "icons": [
     {
       "src": "icon.png",

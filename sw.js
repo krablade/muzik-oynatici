@@ -1,4 +1,4 @@
-/* Müzik — çevrimdışı service worker
+/* VexPlayer — çevrimdışı service worker
  * Uygulama kabuğunu (html, manifest, ikon) önbelleğe alır.
  * Şarkılar IndexedDB'de durur; onlara dokunmaz.
  * Sürümü değiştirince eski önbellek kendiliğinden temizlenir.
