@@ -47,7 +47,11 @@ main{flex:1;min-height:0;overflow-y:auto;padding:0 18px 20px}
 .ctl button.on{color:var(--acc)}
 .ctl .pp{width:64px;height:64px;border-radius:50%;background:var(--acc);color:#111}
 .ctl .pp svg{width:28px;height:28px}
-.sbox{display:flex;align-items:center;gap:8px;margin:10px 0 0;padding:9px 12px;background:var(--card);border:1px solid var(--line);border-radius:14px}
+.sbtn{display:flex;align-items:center;gap:8px;width:100%;margin:10px 0 0;padding:12px 14px;background:var(--card);border:1px solid var(--line);border-radius:14px;color:var(--mut);font-size:15px;text-align:left}
+.sbtn svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+.sbtn .badge{margin-left:auto;background:var(--acc);color:#111;font-size:11px;font-weight:600;border-radius:999px;padding:2px 8px}
+.sbox{display:none;align-items:center;gap:8px;margin:10px 0 0;padding:9px 12px;background:var(--card);border:1px solid var(--acc);border-radius:14px}
+.sbox.on{display:flex}
 .sbox svg{width:15px;height:15px;flex:none;fill:none;stroke:var(--mut);stroke-width:2.2;stroke-linecap:round}
 .sbox input{flex:1;min-width:0;font-size:15px;background:none;color:var(--fg)}
 .sbox input::placeholder{color:var(--mut)}
@@ -172,13 +176,12 @@ function render(){
  const bar=$('#ibar');
  if(bar&&!bar.dataset.built){
   bar.dataset.built='1';
-  bar.innerHTML=`<div class="sbox" id="sbox"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4.3-4.3"/></svg><input type="text" id="sq" placeholder="Şarkı veya sanatçı ara" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="search" inputmode="search"><span class="cnt" id="scnt"></span><button class="clr" data-a="sclr" aria-label="Temizle">×</button></div>`;
+  bar.innerHTML='<button class="sbtn" data-a="sopen"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4.3-4.3"/></svg><span id="slabel">Şarkı ara</span><span class="badge" id="sbadge" style="display:none"></span></button>'
+   +'<div class="sbox" id="sbox"><input type="text" id="sq" placeholder="Şarkı veya sanatçı ara" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="search" inputmode="search"><button class="clr" data-a="sclr" aria-label="Kapat">×</button></div>';
  }
- // kutuyu guncelle (yeniden olusturmadan — klavye kapanmasin)
- const sb=$('#sbox'),sq0=$('#sq'),cnt0=$('#scnt');
- if(sb)sb.classList.toggle('filled',!!srch);
- if(sq0&&document.activeElement!==sq0&&sq0.value!==srch)sq0.value=srch;
- if(cnt0)cnt0.textContent=q2?ids2.length+'/'+ids.length:'';
+ const lab=$('#slabel'),bd=$('#sbadge');
+ if(lab)lab.textContent=q2?('Arama: '+srch):'Şarkı ara';
+ if(bd){bd.style.display=q2?'':'none';bd.textContent=q2?(ids2.length+'/'+ids.length):''}
  let acts;
  if(sel)acts=`<button class="btn g" data-a="selall">Tümü</button><button class="btn" data-a="selgo">Listeye ekle (${sel.size})</button>`+(l?`<button class="btn g" data-a="selrm">Çıkar (${sel.size})</button>`:'')+`<button class="btn g" data-a="selx">İptal</button>`;
  else acts=(ids.length?'<button class="btn" data-a="play:0">► Çal</button>':'')+(l?'<button class="btn g" data-a="addsongs">＋ Şarkı ekle</button>':'')+(ids.length?'<button class="btn g" data-a="selon">Seç</button>':'')+(l?'<button class="btn g" data-a="dellist">Listeyi sil</button>':'');
@@ -381,7 +384,7 @@ $('#fi').onchange=async e=>{
 document.addEventListener('input',e=>{
  if(e.target&&e.target.id==='sq'){
   srch=e.target.value;
-  render();   // kutu artik #ibar icinde sabit, yeniden olusturulmuyor
+  render();   // kutu #ibar icinde sabit, yeniden olusturulmuyor
  }
 });
 document.addEventListener('click',async e=>{
@@ -432,7 +435,18 @@ document.addEventListener('click',async e=>{
  else if(a==='dellist2'){const id=lid;lists=lists.filter(x=>x.id!==id);await tx('lists','readwrite',o=>o.delete(id));lid=null;closeSheet();render()}
  else if(a==='close')closeSheet();
  else if(a==='tab')showTab(v);
- else if(a==='sclr'){srch='';render()}
+ else if(a==='sopen'){
+  const sb=$('#sbox'),sq=$('#sq');
+  if(sb)sb.classList.add('on');
+  if(sq){sq.value=srch;sq.focus();try{const n=sq.value.length;sq.setSelectionRange(n,n)}catch(err){}}
+ }
+ else if(a==='sclr'){
+  srch='';
+  const sb=$('#sbox'),sq=$('#sq');
+  if(sb)sb.classList.remove('on');
+  if(sq){sq.value='';sq.blur()}
+  render();
+ }
  else if(a==='vol'){try{localStorage.setItem('vol',v)}catch(err){}renderSet();regain()}
  else if(a==='rststats')sheet('<h3>İstatistikler sıfırlansın mı?</h3><button class="it r" data-a="rststats2">Evet, sıfırla</button><button class="it" data-a="close">Vazgeç</button>');
  else if(a==='rststats2'){stats={};acc=0;await tx('stats','readwrite',o=>o.clear());closeSheet();renderSet()}
