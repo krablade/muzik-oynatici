@@ -3,10 +3,13 @@
 <head>
 <meta charset="utf-8">
 <title>Müzik</title>
-<meta name="claude:search" content="Telefonda çalışan sade bir MP3 oynatıcı. Dosyalardan şarkı ekler, oynatma listeleri oluşturur, mini ve tam ekran oynatıcı ile kilit ekranı kontrolleri sunar. Koyu ve açık temalı, müzik çalar uygulamasına benzer.">
+<meta name="claude:search" content="Telefonda çalışan sade bir MP3 oynatıcı. Dosyalardan şarkı ekler, oynatma listeleri oluşturur, mini ve tam ekran oynatıcı ile kilit ekranı kontrolleri sunar. Sakin, lo-fi pixel art görünümlü, koyu mor tonlu bir müzik çalar.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Müzik">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#1d1233">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#fff;--fg:#111;--mut:#8a8a90;--card:#f2f2f6;--acc:#ff2d55;--line:#e3e3e8;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#000;--fg:#f5f5f7;--mut:#8e8e93;--card:#1c1c1e;--line:#2c2c2e;color-scheme:dark}}
@@ -55,12 +58,55 @@ nav button.on{color:var(--acc)}
 .card .it{display:block;width:100%;text-align:left;padding:14px 0;border-bottom:1px solid var(--line)}
 .card .it.r{color:#ff3b30}
 .card input[type=text]{width:100%;font:inherit;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--fg);margin:8px 0 12px}
+:root:root:root{--bg:#1d1233;--fg:#ffeaf4;--mut:#b09fd6;--card:#2c1d4d;--acc:#ff8fb8;--line:#4a3578;--teal:#7ff0d0;--ink:#120a22;color-scheme:dark;--scene:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' shape-rendering='crispEdges'%3E%3Crect width='32' height='32' fill='%232b1b4d'/%3E%3Crect y='8' width='32' height='24' fill='%233b2663'/%3E%3Crect y='14' width='32' height='18' fill='%2355307a'/%3E%3Crect y='19' width='32' height='13' fill='%237a3f8c'/%3E%3Crect y='23' width='32' height='9' fill='%23a8507f'/%3E%3Crect x='21' y='4' width='4' height='1' fill='%23ffe9a8'/%3E%3Crect x='20' y='5' width='6' height='4' fill='%23ffe9a8'/%3E%3Crect x='21' y='9' width='4' height='1' fill='%23ffe9a8'/%3E%3Crect x='22' y='6' width='1' height='1' fill='%23f0c97a'/%3E%3Cpath d='M4 3h1v1h-1zM10 6h1v1h-1zM15 2h1v1h-1zM28 12h1v1h-1zM7 11h1v1h-1zM26 1h1v1h-1z' fill='%23fff'/%3E%3Crect y='25' width='32' height='7' fill='%232a1a4a'/%3E%3Crect x='4' y='24' width='10' height='1' fill='%232a1a4a'/%3E%3Crect x='16' y='23' width='12' height='2' fill='%232a1a4a'/%3E%3Crect y='28' width='32' height='4' fill='%231b1033'/%3E%3Crect x='8' y='27' width='14' height='1' fill='%231b1033'/%3E%3C/svg%3E")}
+body,button,input{font-family:'VT323',ui-monospace,Menlo,monospace}
+body{font-size:23px;background-image:repeating-linear-gradient(0deg,rgba(255,255,255,.035) 0 2px,transparent 2px 4px)}
+h1{font:400 17px/1.5 'Press Start 2P','VT323',monospace;color:var(--teal);text-shadow:3px 3px 0 var(--ink)}
+header{padding-top:18px}
+.ic,.btn{border:3px solid var(--ink);border-radius:0;box-shadow:3px 3px 0 var(--ink)}
+.ic{background:var(--teal);color:var(--ink);font-size:28px;line-height:1}
+.btn{color:var(--ink);font-size:22px;padding:8px 14px;font-weight:400}
+.btn.g{background:var(--line);color:var(--fg)}
+.btn:active,.ic:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
+.row{border-bottom:3px dotted var(--line);padding:9px 0}
+.row .t{font-size:24px}
+.row.on .t{color:var(--teal);font-weight:400}
+.row.on .t::before{content:'► '}
+.row small{font-size:18px}
+.art,#full .big{background:var(--scene) center/100% 100%;image-rendering:pixelated;border:3px solid var(--ink);border-radius:0;font-size:0;box-shadow:3px 3px 0 var(--ink)}
+.more{font-size:26px}
+.empty{font-size:24px}
+#mini{border:3px solid var(--ink);border-radius:0;box-shadow:4px 4px 0 var(--ink);background:var(--card)}
+#mini .t{font-size:24px}
+#mini button.p{font-size:30px}
+nav{border-top:4px solid var(--ink);background:var(--card)}
+nav button{font-size:19px}
+nav button.on{color:var(--teal)}
+#full{background:linear-gradient(#2b1b4d 0 30%,#3b2663 30% 50%,#55307a 50% 70%,#7a3f8c 70% 85%,#a8507f 85%)}
+#full .big{border-width:4px;box-shadow:8px 8px 0 var(--ink);animation:bob 3s steps(4) infinite}
+@keyframes bob{50%{transform:translateY(-8px)}}
+@media(prefers-reduced-motion:reduce){#full .big{animation:none}}
+#ft{font-size:28px;color:#fff;text-shadow:2px 2px 0 var(--ink)}
+.tm{font-size:21px;color:#e8d8ff}
+#full .cl{color:#fff;font-size:30px}
+.ctl button{font-size:46px;color:#fff;text-shadow:3px 3px 0 var(--ink)}
+.ctl .pp{font-size:64px;color:var(--acc)}
+input[type=range]{-webkit-appearance:none;appearance:none;height:26px;background:transparent}
+input[type=range]::-webkit-slider-runnable-track{height:18px;background:var(--line);border:3px solid var(--ink)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:26px;margin-top:-7px;background:var(--acc);border:3px solid var(--ink);border-radius:0}
+#sh{background:rgba(10,5,25,.6)}
+.card{border-radius:0;border-top:4px solid var(--ink);background:var(--card)}
+.card h3{font:400 14px/1.5 'Press Start 2P','VT323',monospace;color:var(--teal);margin-bottom:12px}
+.card .it{font-size:24px;border-bottom:3px dotted var(--line)}
+.card .it.r{color:#ff7b7b}
+.card .btns{background:var(--card)}
+.card input[type=text]{border:3px solid var(--ink);border-radius:0;font-size:24px;background:var(--bg)}
 </style>
 </head>
 <body>
 <header><h1 id="ttl"></h1><button class="ic" data-a="add" aria-label="Şarkı ekle">＋</button></header>
 <main id="main"></main>
-<div id="mini"><div class="art">♪</div><button class="t" id="mt" data-a="full"></button><button class="p" data-a="pp" id="mp">▶</button><button class="p" data-a="next">⏭</button></div>
+<div id="mini"><div class="art">♪</div><button class="t" id="mt" data-a="full"></button><button class="p" data-a="pp" id="mp">►</button><button class="p" data-a="next">»</button></div>
 <nav><button data-a="tab:lib" id="n-lib"><b>♫</b>Kütüphane</button><button data-a="tab:lists" id="n-lists"><b>☰</b>Listeler</button></nav>
 <div id="full">
 <button class="cl" data-a="closefull">⌄</button>
@@ -68,7 +114,7 @@ nav button.on{color:var(--acc)}
 <div id="ft"></div>
 <input type="range" id="sk" min="0" max="1000" value="0">
 <div class="tm"><span id="t1">0:00</span><span id="t2">0:00</span></div>
-<div class="ctl"><button data-a="prev">⏮</button><button class="pp" data-a="pp" id="fp">▶</button><button data-a="next">⏭</button></div>
+<div class="ctl"><button data-a="prev">«</button><button class="pp" data-a="pp" id="fp">►</button><button data-a="next">»</button></div>
 </div>
 <div id="sh"></div>
 <input type="file" id="fi" accept="audio/*,.mp3" multiple hidden>
@@ -130,7 +176,7 @@ function play(i){q=ctxIds();if(!q.length)return;qi=Math.max(0,Math.min(i,q.lengt
 const next=()=>{if(!q.length)return;qi=(qi+1)%q.length;load()};
 const prev=()=>{if(!q.length)return;if(au.currentTime>3){au.currentTime=0;return}qi=(qi-1+q.length)%q.length;load()};
 const pp=()=>{if(!au.src)return;au.paused?au.play():au.pause()};
-function icons(){const t=au.paused?'▶':'⏸';$('#mp').textContent=t;$('#fp').textContent=t;if('mediaSession' in navigator)navigator.mediaSession.playbackState=au.paused?'paused':'playing'}
+function icons(){const t=au.paused?'►':'❚❚';$('#mp').textContent=t;$('#fp').textContent=t;if('mediaSession' in navigator)navigator.mediaSession.playbackState=au.paused?'paused':'playing'}
 au.onplay=au.onpause=icons;au.onended=next;
 au.ontimeupdate=()=>{const d=au.duration||0;$('#t1').textContent=fmt(au.currentTime);$('#t2').textContent=fmt(d);if(!seeking&&d)$('#sk').value=au.currentTime/d*1000;
  try{if(d)navigator.mediaSession.setPositionState({duration:d,position:au.currentTime,playbackRate:1})}catch(e){}};
