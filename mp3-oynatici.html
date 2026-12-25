@@ -116,6 +116,9 @@ body.vinyl .fc{animation:spin 8s linear infinite}
 body.vinyl.paused .fc{animation-play-state:paused}
 body.vinyl .fc::after{content:'';position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle closest-side,#0e0e10 0 6%,#d8d8de 6.5% 8%,rgba(0,0,0,.55) 8.5% 15%,transparent 15.5%),radial-gradient(circle closest-side,transparent 88%,rgba(0,0,0,.45) 89% 100%),repeating-radial-gradient(circle closest-side,transparent 0 3px,rgba(0,0,0,.1) 3px 4px)}
 @keyframes spin{to{rotate:360deg}}
+#fn{font-size:13px;line-height:1.5;text-align:center;white-space:pre-wrap;overflow-wrap:anywhere;margin:0 0 6px;max-height:4.5em;overflow-y:auto;align-self:stretch;flex:none}
+#fn:empty{display:none}
+.card #nt{font-size:16px;height:110px}
 </style>
 </head>
 <body>
@@ -124,7 +127,7 @@ body.vinyl .fc::after{content:'';position:absolute;inset:0;border-radius:50%;bac
 <main id="main">
 <section id="full">
 <div class="stage" id="stage"><div class="slab" id="slab"><div class="fc" id="cv"></div><div class="fc bk" id="bk"></div></div></div>
-<div id="ft">Bir şarkı seç</div><div id="fa"></div>
+<div id="ft">Bir şarkı seç</div><div id="fa"></div><div id="fn"></div>
 <input type="range" id="sk" min="0" max="1000" value="0">
 <div class="tm"><span id="t1">0:00</span><span id="t2">0:00</span></div>
 <div class="ctl"><button data-a="shuf" id="bsh" aria-label="Karıştır"><svg class="st" viewBox="0 0 24 24"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg></button><button data-a="prev" aria-label="Önceki"><svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button><button class="pp" data-a="pp" id="fp" aria-label="Oynat veya duraklat"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></button><button data-a="next" aria-label="Sonraki"><svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button><button data-a="rep" id="brp" aria-label="Tekrarla"><svg class="st" viewBox="0 0 24 24"><path d="m17 2 4 4-4 4M3 11v-1a4 4 0 0 1 4-4h14M7 22l-4-4 4-4M21 13v1a4 4 0 0 1-4 4H3"/></svg></button></div>
@@ -171,6 +174,7 @@ function setArt(id,blob){if(art[id])URL.revokeObjectURL(art[id]);if(blob)art[id]
 function paintNow(){
  const s=byId(playId),c=cov(s&&s.id,s?s.name:'Müzik');
  document.body.classList.toggle('vinyl',!!s);
+ $('#fn').textContent=s&&s.note||'';
  for(const k of ['#cv','#bk','#mc']){const el=$(k);el.style.backgroundImage=c;el.style.imageRendering=s&&art[s.id]?'auto':''}
  if(s&&'mediaSession' in navigator){const [ar,ti]=parse(s.name);
   navigator.mediaSession.metadata=new MediaMetadata({title:ti,artist:ar||'VexPlayer',artwork:art[s.id]?[{src:art[s.id],sizes:'600x600',type:'image/jpeg'}]:[]})}
@@ -447,7 +451,7 @@ document.addEventListener('click',async e=>{
  else if(a==='top'){if(tabv!=='lib')showTab('lib');main.scrollTo({top:0,behavior:'smooth'})}
  else if(a==='shuf'){shuf=!shuf;$('#bsh').classList.toggle('on',shuf);if(has)prefetch()}
  else if(a==='rep'){rep=(rep+1)%3;const b=$('#brp');b.classList.toggle('on',rep>0);b.classList.toggle('one',rep===2);if(has)prefetch()}
- else if(a==='newlist'){sheet('<h3>Yeni liste</h3><input type="text" id="ln" placeholder="Liste adı" maxlength="60"><button class="btn" data-a="savelist">Kaydet</button>');setTimeout(()=>$('#ln')&&$('#ln').focus(),50)}
+ else if(a==='newlist'){sheet('<h3>Yeni liste</h3><input type="text" id="ln" placeholder="Liste adı" maxlength="60"><button class="btn" data-a="savelist">Kaydet</button>')}
  else if(a==='savelist'){
   const n=($('#ln').value||'').trim();if(!n)return;
   const nl={id:uid(),name:n,ids:[]},had=pend;
@@ -456,9 +460,14 @@ document.addEventListener('click',async e=>{
   if(!had){chk=new Set();ckSheet()}
  }
  else if(a==='more'){
-  sheet(`<h3>${esc(parse(byId(v).name)[1])}</h3><button class="it" data-a="addto:${v}">Listeye ekle</button><button class="it" data-a="art:${v}">Kapak fotoğrafı seç</button>`+(art[v]?`<button class="it" data-a="artrm:${v}">Kapağı kaldır</button>`:'')+(l?`<button class="it" data-a="rmfrom:${v}">Bu listeden çıkar</button>`:'')+`<button class="it r" data-a="del:${v}">Kütüphaneden sil</button>`);
+  sheet(`<h3>${esc(parse(byId(v).name)[1])}</h3><button class="it" data-a="addto:${v}">Listeye ekle</button><button class="it" data-a="art:${v}">Kapak fotoğrafı seç</button><button class="it" data-a="note:${v}">${byId(v).note?'Notu düzenle':'Not yaz'}</button>`+(art[v]?`<button class="it" data-a="artrm:${v}">Kapağı kaldır</button>`:'')+(l?`<button class="it" data-a="rmfrom:${v}">Bu listeden çıkar</button>`:'')+`<button class="it r" data-a="del:${v}">Kütüphaneden sil</button>`);
  }
  else if(a==='art')pickArt([v]);
+ else if(a==='note')sheet(`<h3>${esc(parse(byId(v).name)[1])}: not</h3><textarea id="nt" maxlength="300" placeholder="Notunu yaz ya da yapıştır">${esc(byId(v).note||'')}</textarea><div class="acts"><button class="btn" data-a="notesave:${v}">Kaydet</button><button class="btn g" data-a="notepaste">Panodan yapıştır</button></div><div class="note" id="nm">Boş bırakıp kaydedersen not silinir.</div>`);
+ else if(a==='notepaste'){try{const t=await navigator.clipboard.readText(),b=$('#nt');b.value=(b.value+t).slice(0,300)}catch(err){$('#nm').textContent='Panoya erişilemedi. Kutuya basılı tutup Yapıştır’ı seç.'}}
+ else if(a==='notesave'){const s=byId(v),n=$('#nt').value.trim(),up={...s};if(n)up.note=n;else delete up.note;
+  try{await tx('songs','readwrite',o=>o.put(up))}catch(err){$('#nm').textContent='Kaydedilemedi, tekrar dene.';return}
+  songs[songs.indexOf(s)]=up;closeSheet();paintNow()}
  else if(a==='artsel'){if(sel&&sel.size)pickArt([...sel])}
  else if(a==='artrm')await removeArt([v]);
  else if(a==='artrmsel')await removeArt([...sel]);
