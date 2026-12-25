@@ -129,6 +129,7 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stro
 <nav><button class="on" data-a="tab:lib"><svg viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>Kütüphane</button><button data-a="tab:set"><svg viewBox="0 0 24 24"><path d="M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4"/></svg>Ayarlar</button></nav>
 <div id="sh"></div>
 <input type="file" id="fi" accept="audio/*,.mp3" multiple hidden>
+<input type="file" id="pi" accept="image/*" hidden>
 <input type="file" id="bf" accept="application/json,.json" hidden>
 <audio id="au" preload="auto"></audio>
 <script>
@@ -151,9 +152,37 @@ function cover(n){
  let s=R([[0,0,32,32]],'#000')+R(NOTE,'#fff');
  return cv[n]=`url(data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' shape-rendering='crispEdges'>${s}</svg>`).replace(/'/g,'%27')})`;
 }
-function openDB(){return new Promise((res,rej)=>{const r=indexedDB.open('mp3p',2);r.onupgradeneeded=()=>{['songs','blobs','lists','stats'].forEach(n=>{if(!r.result.objectStoreNames.contains(n))r.result.createObjectStore(n,{keyPath:'id'})})};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
+function openDB(){return new Promise((res,rej)=>{const r=indexedDB.open('mp3p',3);r.onupgradeneeded=()=>{['songs','blobs','lists','stats','art'].forEach(n=>{if(!r.result.objectStoreNames.contains(n))r.result.createObjectStore(n,{keyPath:'id'})})};r.onsuccess=()=>{r.result.onversionchange=()=>r.result.close();res(r.result)};r.onerror=()=>rej(r.error)})}
 function tx(s,m,f){return new Promise((res,rej)=>{if(!db)return rej(new Error('db yok'));try{const t=db.transaction(s,m);const r=f(t.objectStore(s));t.oncomplete=()=>res(r&&r.result!==undefined?r.result:true);t.onerror=()=>rej(t.error||new Error('tx hatasi'));t.onabort=()=>rej(t.error||new Error('tx iptal'))}catch(e){rej(e)}})}
 const saveList=l=>tx('lists','readwrite',o=>o.put(l));
+
+/* Kapak fotoğrafları: 'art' deposunda şarkı kimliğiyle saklanır */
+let art={},artIds=[];
+const cov=(id,name)=>art[id]?`url(${art[id]})`:cover(name);
+const ir=id=>art[id]?';image-rendering:auto':'';
+function setArt(id,blob){if(art[id])URL.revokeObjectURL(art[id]);if(blob)art[id]=URL.createObjectURL(blob);else delete art[id]}
+function paintNow(){
+ const s=byId(playId),c=cov(s&&s.id,s?s.name:'Müzik');
+ for(const k of ['#cv','#bk','#mc']){const el=$(k);el.style.backgroundImage=c;el.style.imageRendering=s&&art[s.id]?'auto':''}
+ if(s&&'mediaSession' in navigator){const [ar,ti]=parse(s.name);
+  navigator.mediaSession.metadata=new MediaMetadata({title:ti,artist:ar||'VexPlayer',artwork:art[s.id]?[{src:art[s.id],sizes:'600x600',type:'image/jpeg'}]:[]})}
+}
+/* Fotoğrafı ortadan kare kırpıp 600x600 JPEG yapar */
+function shrink(file){return new Promise((res,rej)=>{
+ const u=URL.createObjectURL(file),im=new Image();
+ im.onload=()=>{const m=Math.min(im.naturalWidth,im.naturalHeight),c=document.createElement('canvas');c.width=c.height=600;
+  const g=c.getContext('2d');g.fillStyle='#000';g.fillRect(0,0,600,600);
+  g.drawImage(im,(im.naturalWidth-m)/2,(im.naturalHeight-m)/2,m,m,0,0,600,600);
+  URL.revokeObjectURL(u);c.toBlob(b=>b?res(b):rej(new Error('resim')),'image/jpeg',.85)};
+ im.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('resim'))};
+ im.src=u;
+})}
+const pickArt=ids=>{artIds=ids;closeSheet();$('#pi').click()};
+const artFail=m=>sheet('<h3>Kapak kaydedilemedi</h3><div class="note">'+m+'</div><button class="btn" data-a="close">Tamam</button>');
+async function removeArt(ids){
+ try{await tx('art','readwrite',o=>{ids.forEach(id=>o.delete(id))})}catch(e){artFail('Depolamaya yazılamadı.');return}
+ ids.forEach(id=>setArt(id,null));sel=null;closeSheet();render();paintNow();
+}
 
 function render(){
  const l=curList();if(lid&&!l)lid=null;
@@ -161,10 +190,10 @@ function render(){
  const chips=`<div class="chips"><button class="chip${lid?'':' on'}" data-a="pl:">Tümü</button>`+lists.map(x=>`<button class="chip${x.id===lid?' on':''}" data-a="pl:${x.id}">${esc(x.name)}</button>`).join('')+`<button class="chip new" data-a="newlist">＋ Yeni liste</button></div>`;
 
  let acts;
- if(sel)acts=`<button class="btn g" data-a="selall">Tümü</button><button class="btn" data-a="selgo">Listeye ekle (${sel.size})</button>`+(l?`<button class="btn g" data-a="selrm">Çıkar (${sel.size})</button>`:'')+`<button class="btn g" data-a="selx">İptal</button>`;
+ if(sel)acts=`<button class="btn g" data-a="selall">Tümü</button><button class="btn" data-a="selgo">Listeye ekle (${sel.size})</button>`+(l?`<button class="btn g" data-a="selrm">Çıkar (${sel.size})</button>`:'')+(sel.size?`<button class="btn" data-a="artsel">Kapak seç (${sel.size})</button>`:'')+([...sel].some(x=>art[x])?'<button class="btn g" data-a="artrmsel">Kapağı kaldır</button>':'')+`<button class="btn g" data-a="selx">İptal</button>`;
  else acts=(ids.length?'<button class="btn" data-a="play:0"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>Çal</button>':'')+(l?'<button class="btn g" data-a="addsongs">＋ Şarkı ekle</button>':'')+(ids.length?'<button class="btn g" data-a="selon">Seç</button>':'')+(l?'<button class="btn g" data-a="dellist">Listeyi sil</button>':'');
  const row=(id,i)=>{const s=byId(id),[ar,ti]=parse(s.name);
-  return `<div class="row${id===cur&&!sel?' on':''}"><div class="art" style="background-image:${cover(s.name)}"></div><button class="t" data-a="${sel?'tog:'+id:'play:'+i}">${esc(ti)}${ar?`<small>${esc(ar)}</small>`:''}</button>`+(sel?`<span class="ck${sel.has(id)?' on':''}">${sel.has(id)?'◉':'○'}</span>`:(id===cur?'<i class="eq"></i>':'')+`<button class="more" data-a="more:${id}" aria-label="Daha fazla"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></button>`)+'</div>'};
+  return `<div class="row${id===cur&&!sel?' on':''}"><div class="art" style="background-image:${cov(id,s.name)}${ir(id)}"></div><button class="t" data-a="${sel?'tog:'+id:'play:'+i}">${esc(ti)}${ar?`<small>${esc(ar)}</small>`:''}</button>`+(sel?`<span class="ck${sel.has(id)?' on':''}">${sel.has(id)?'◉':'○'}</span>`:(id===cur?'<i class="eq"></i>':'')+`<button class="more" data-a="more:${id}" aria-label="Daha fazla"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></button>`)+'</div>'};
  const empty=!songs.length?'Henüz şarkı yok.<br>Sağ üstteki “＋ MP3 ekle” ile<br>Dosyalar’dan şarkı seçebilirsin.':'Bu liste boş.<br>“＋ Şarkı ekle” ile kütüphanenden<br>şarkı seçebilirsin.';
  lib.innerHTML=chips+`<div class="acts">${acts}</div><div class="lh">${l?esc(l.name):'Tüm şarkılar'} · ${ids.length} şarkı</div><div class="lc">`+(ids.length?ids.map(row).join(''):`<div class="empty">${empty}</div>`)+'</div>';
  $('.chips').scrollLeft=sl;
@@ -247,9 +276,9 @@ function renderSet(){
  all.forEach(r=>{const ar=parse(r.name)[0];if(ar)am[ar]=(am[ar]||0)+r.sec});
  const topA=Object.entries(am).sort((a,b)=>b[1]-a[1]).slice(0,5);
  const seg=(k,t)=>`<button class="${v===k?'on':''}" data-a="vol:${k}">${t}</button>`;
- const sr=(i,nm,sub,sec,seed)=>`<div class="sr"><span class="rk">${i+1}</span><div class="art" style="background-image:${cover(seed)}"></div><div class="sn">${esc(nm)}${sub?`<small>${esc(sub)}</small>`:''}</div><span class="sm">${fmtMin(sec)}</span></div>`;
+ const sr=(i,nm,sub,sec,seed,id)=>`<div class="sr"><span class="rk">${i+1}</span><div class="art" style="background-image:${cov(id,seed)}${ir(id)}"></div><div class="sn">${esc(nm)}${sub?`<small>${esc(sub)}</small>`:''}</div><span class="sm">${fmtMin(sec)}</span></div>`;
  $('#set').innerHTML=`<div class="sec"><h2>Ses seviyesi</h2><div class="seg">${seg('quiet','Sessiz')}${seg('normal','Normal')}${seg('loud','Yüksek')}</div><div class="note">Sessiz yaklaşık −6 dB, Yüksek yaklaşık +3 dB. Sadece MP3 dosyalarında çalışır, dosyaların değişmez. Telefonun ses tuşları yine çalışır.</div></div>`
- +`<div class="sec"><h2>Dinleme istatistikleri</h2>`+(tot?`<div class="tot"><b>${fmtMin(tot)}</b><span>toplam dinleme</span></div><h3>En çok dinlenen şarkılar</h3>${topS.map((r,i)=>sr(i,parse(r.name)[1],parse(r.name)[0],r.sec,r.name)).join('')}<h3>En çok dinlenen sanatçılar</h3>${topA.length?topA.map((x,i)=>sr(i,x[0],'',x[1],x[0])).join(''):'<div class="note">Sanatçı için dosya adı “Sanatçı - Şarkı” biçiminde olmalı.</div>'}<div class="acts"><button class="btn g" data-a="rststats">İstatistikleri sıfırla</button></div>`:'<div class="note">Henüz dinleme verisi yok. Şarkı dinledikçe burada görünür.</div>')+`</div>`
+ +`<div class="sec"><h2>Dinleme istatistikleri</h2>`+(tot?`<div class="tot"><b>${fmtMin(tot)}</b><span>toplam dinleme</span></div><h3>En çok dinlenen şarkılar</h3>${topS.map((r,i)=>sr(i,parse(r.name)[1],parse(r.name)[0],r.sec,r.name,r.id)).join('')}<h3>En çok dinlenen sanatçılar</h3>${topA.length?topA.map((x,i)=>sr(i,x[0],'',x[1],x[0])).join(''):'<div class="note">Sanatçı için dosya adı “Sanatçı - Şarkı” biçiminde olmalı.</div>'}<div class="acts"><button class="btn g" data-a="rststats">İstatistikleri sıfırla</button></div>`:'<div class="note">Henüz dinleme verisi yok. Şarkı dinledikçe burada görünür.</div>')+`</div>`
  +`<div class="sec"><h2>Yedekleme</h2><div class="note">Yedek sadece liste düzenini kapsar, MP3 dosyaları dahil değildir.</div><div class="acts"><button class="btn g" data-a="export">Listeleri yedekle</button><button class="btn g" data-a="import">Yedeği geri yükle</button></div></div>`;
 }
 function showTab(v){tabv=v;document.body.classList.toggle('set',v==='set');document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.a==='tab:'+v));if(v==='set')renderSet();main.scrollTo(0,0)}
@@ -331,11 +360,10 @@ async function load(pre){
  if(url&&url!==u)URL.revokeObjectURL(url);
  url=u;au.src=url;
  const pr=au.play();
- const [ar,ti]=parse(s.name),c=cover(s.name);
+ const [ar,ti]=parse(s.name);
  has=true;updMini();
  $('#mt').textContent=ti;$('#ft').textContent=ti;$('#fa').textContent=ar;
- $('#cv').style.backgroundImage=c;$('#mc').style.backgroundImage=c;
- if('mediaSession' in navigator)navigator.mediaSession.metadata=new MediaMetadata({title:ti,artist:ar||'VexPlayer'});
+ paintNow();
  render();
  try{await pr}catch(e){}
  prefetch();
@@ -360,6 +388,15 @@ if('mediaSession' in navigator){const ms=navigator.mediaSession;
  [['play',()=>au.play()],['pause',()=>au.pause()],['nexttrack',next],['previoustrack',prev],['seekto',d=>{au.currentTime=d.seekTime}]].forEach(([a,f])=>{try{ms.setActionHandler(a,f)}catch(e){}})}
 
 let adding=false;
+$('#pi').onchange=async e=>{
+ const f=e.target.files[0];e.target.value='';
+ const ids=artIds.filter(byId);artIds=[];
+ if(!f||!ids.length)return;
+ let b;try{b=await shrink(f)}catch(err){artFail('Bu resim açılamadı. JPG ya da PNG bir fotoğraf dene.');return}
+ try{await tx('art','readwrite',o=>{ids.forEach(id=>o.put({id,blob:b}))})}catch(err){artFail('Depolama dolu ya da kapalı olabilir.');return}
+ ids.forEach(id=>setArt(id,b));sel=null;render();paintNow();if(tabv==='set')renderSet();
+};
+
 $('#fi').onchange=async e=>{
  const files=[...e.target.files];e.target.value='';
  if(!files.length||adding)return;
@@ -409,8 +446,12 @@ document.addEventListener('click',async e=>{
   if(!had){chk=new Set();ckSheet()}
  }
  else if(a==='more'){
-  sheet(`<h3>${esc(parse(byId(v).name)[1])}</h3><button class="it" data-a="addto:${v}">Listeye ekle</button>`+(l?`<button class="it" data-a="rmfrom:${v}">Bu listeden çıkar</button>`:'')+`<button class="it r" data-a="del:${v}">Kütüphaneden sil</button>`);
+  sheet(`<h3>${esc(parse(byId(v).name)[1])}</h3><button class="it" data-a="addto:${v}">Listeye ekle</button><button class="it" data-a="art:${v}">Kapak fotoğrafı seç</button>`+(art[v]?`<button class="it" data-a="artrm:${v}">Kapağı kaldır</button>`:'')+(l?`<button class="it" data-a="rmfrom:${v}">Bu listeden çıkar</button>`:'')+`<button class="it r" data-a="del:${v}">Kütüphaneden sil</button>`);
  }
+ else if(a==='art')pickArt([v]);
+ else if(a==='artsel'){if(sel&&sel.size)pickArt([...sel])}
+ else if(a==='artrm')await removeArt([v]);
+ else if(a==='artrmsel')await removeArt([...sel]);
  else if(a==='addto'){pend=[v];pickSheet()}
  else if(a==='pick'){
   const t=lists.find(x=>x.id===v);
@@ -431,6 +472,7 @@ document.addEventListener('click',async e=>{
  else if(a==='del'){
   songs=songs.filter(s=>s.id!==v);
   await tx('songs','readwrite',o=>o.delete(v));await tx('blobs','readwrite',o=>o.delete(v));
+  await tx('art','readwrite',o=>o.delete(v));setArt(v,null);
   for(const t of lists)if(t.ids.includes(v)){t.ids=t.ids.filter(x=>x!==v);await saveList(t)}
   closeSheet();render();
  }
@@ -463,6 +505,7 @@ document.addEventListener('click',async e=>{
   lists=(await tx('lists','readonly',o=>o.getAll()))||[];
   ((await tx('stats','readonly',o=>o.getAll()))||[]).forEach(r=>{stats[r.id]=r});
   songs.sort((a,b)=>a.name.localeCompare(b.name,'tr'));
+  ((await tx('art','readonly',o=>o.getAll()))||[]).forEach(r=>setArt(r.id,r.blob));
  }catch(e){db=null}
  render();
  if('serviceWorker' in navigator){
