@@ -392,8 +392,10 @@ const sk=$('#sk'),fill=()=>sk.style.setProperty('--p',sk.value/10+'%');
 au.ontimeupdate=()=>{const dt=au.currentTime-lastT;if(!au.paused&&!seeking&&dt>0&&dt<2)acc+=dt;lastT=au.currentTime;if(acc>=15)flush();const d=au.duration||0;$('#t1').textContent=fmt(au.currentTime);$('#t2').textContent=fmt(d);if(!seeking&&d){sk.value=au.currentTime/d*1000;fill()}
  try{if(d)navigator.mediaSession.setPositionState({duration:d,position:au.currentTime,playbackRate:1})}catch(e){}};
 sk.oninput=()=>{seeking=true;fill()};sk.onchange=()=>{if(au.duration)au.currentTime=sk.value/1000*au.duration;seeking=false};
-if('mediaSession' in navigator){const ms=navigator.mediaSession;
- [['play',()=>au.play()],['pause',()=>au.pause()],['nexttrack',next],['previoustrack',prev],['seekto',d=>{au.currentTime=d.seekTime}]].forEach(([a,f])=>{try{ms.setActionHandler(a,f)}catch(e){}})}
+/* iOS, düğmeler çalma başlamadan tanımlanırsa 10 sn atlama gösterebiliyor; her çalmada yeniden tanımlanır */
+function setKeys(){if(!('mediaSession' in navigator))return;const ms=navigator.mediaSession;
+ [['play',()=>au.play()],['pause',()=>au.pause()],['seekbackward',null],['seekforward',null],['previoustrack',prev],['nexttrack',next],['seekto',d=>{au.currentTime=d.seekTime}]].forEach(([a,f])=>{try{ms.setActionHandler(a,f)}catch(e){}})}
+setKeys();au.addEventListener('playing',setKeys);
 
 let adding=false;
 $('#pi').onchange=async e=>{
