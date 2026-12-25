@@ -109,7 +109,6 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stro
 .sn small{display:block;color:var(--mut);font-size:12px}
 .sm{color:var(--mut);font-size:13px;flex:none}
 #set .art{width:40px;height:40px}
-/* Plak görünümü: şarkı seçilince yuvarlak olur, çalarken döner */
 .fc,.sl{transition:border-radius .5s}
 body.vinyl .fc,body.vinyl .sl{border-radius:50%}
 body.vinyl .fc{animation:spin 8s linear infinite}
@@ -151,7 +150,7 @@ body.find.set #set{display:block}
 <audio id="au" preload="auto"></audio>
 <script>
 const $=s=>document.querySelector(s),au=$('#au'),main=$('#main');
-let db=null,songs=[],lists=[],lid=null,q=[],qi=-1,pend=null,url=null,sel=null,chk=new Set(),shuf=false,rep=0,seeking=false,has=false,vis=true;
+let db=null,songs=[],lists=[],lid=null,q=[],qi=-1,pend=null,url=null,sel=null,chk=new Set(),shuf=false,rep=0,seeking=false,has=false,vis=true,loadSeq=0;
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const fmt=s=>{s=Math.floor(s||0);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
@@ -164,7 +163,6 @@ const NOTE=[[11,20,5,1],[10,21,7,3],[11,24,5,1],[15,7,2,17],[17,7,4,1],[17,8,5,1
 function cover(n){
  if(cv[n])return cv[n];
  let h=0;for(const c of n)h=(h*31+c.charCodeAt(0))>>>0;
- const p=PAL[h%PAL.length],r=()=>(h=(h*1664525+1013904223)>>>0)/4294967296;
  const R=(a,f,o=0)=>a.map(([x,y,w,t])=>`<rect x='${x+o}' y='${y+o}' width='${w}' height='${t}' fill='${f}'/>`).join('');
  let s=R([[0,0,32,32]],'#000')+R(NOTE,'#fff');
  return cv[n]=`url(data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' shape-rendering='crispEdges'>${s}</svg>`).replace(/'/g,'%27')})`;
@@ -173,7 +171,6 @@ function openDB(){return new Promise((res,rej)=>{const r=indexedDB.open('mp3p',3
 function tx(s,m,f){return new Promise((res,rej)=>{if(!db)return rej(new Error('db yok'));try{const t=db.transaction(s,m);const r=f(t.objectStore(s));t.oncomplete=()=>res(r&&r.result!==undefined?r.result:true);t.onerror=()=>rej(t.error||new Error('tx hatasi'));t.onabort=()=>rej(t.error||new Error('tx iptal'))}catch(e){rej(e)}})}
 const saveList=l=>tx('lists','readwrite',o=>o.put(l));
 
-/* Kapak fotoğrafları: 'art' deposunda şarkı kimliğiyle saklanır */
 let art={},artIds=[];
 const cov=(id,name)=>art[id]?`url(${art[id]})`:cover(name);
 const ir=id=>art[id]?';image-rendering:auto':'';
@@ -186,7 +183,6 @@ function paintNow(){
  if(s&&'mediaSession' in navigator){const [ar,ti]=parse(s.name);
   navigator.mediaSession.metadata=new MediaMetadata({title:ti,artist:ar||'VexPlayer',artwork:art[s.id]?[{src:art[s.id],sizes:'600x600',type:'image/jpeg'}]:[]})}
 }
-/* Fotoğrafı ortadan kare kırpıp 600x600 JPEG yapar */
 function shrink(file){return new Promise((res,rej)=>{
  const u=URL.createObjectURL(file),im=new Image();
  im.onload=()=>{const m=Math.min(im.naturalWidth,im.naturalHeight),c=document.createElement('canvas');c.width=c.height=600;
@@ -203,7 +199,6 @@ async function removeArt(ids){
  ids.forEach(id=>setArt(id,null));sel=null;closeSheet();render();paintNow();
 }
 
-/* Arama: büyük/küçük harf ve Türkçe işaretlere bakmaz (cilekes → Çilekeş) */
 let find='';
 const fold=s=>s.toLocaleLowerCase('tr').replace(/ı/g,'i').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 const shown=ids=>{const k=fold(find.trim());return k?ids.filter(id=>fold(byId(id).name).includes(k)):ids};
@@ -223,7 +218,6 @@ function render(){
  const empty=find.trim()&&all.length?'Aramana uyan şarkı yok.':!songs.length?'Henüz şarkı yok.<br>Sağ üstteki “＋ MP3 ekle” ile<br>Dosyalar’dan şarkı seçebilirsin.':'Bu liste boş.<br>“＋ Şarkı ekle” ile kütüphanenden<br>şarkı seçebilirsin.';
  lib.innerHTML=chips+`<div class="acts">${acts}</div><div class="lh">${l?esc(l.name):'Tüm şarkılar'} · ${ids.length} ${find.trim()?'sonuç':'şarkı'}</div><div class="lc">`+(ids.length?ids.map(row).join(''):`<div class="empty">${empty}</div>`)+'</div>';
  $('.chips').scrollLeft=sl;
-
 }
 function sheet(h){$('#sh').innerHTML='<div class="card">'+h+'</div>';$('#sh').classList.add('on')}
 const closeSheet=()=>$('#sh').classList.remove('on');
@@ -354,8 +348,6 @@ function ckSheet(){
 const updMini=()=>$('#mini').classList.toggle('on',has&&!vis);
 new IntersectionObserver(([e])=>{vis=e.intersectionRatio>.15;updMini()},{root:main,threshold:[0,.15,.5]}).observe($('#full'));
 
-/* Bir sonraki sarki onceden hazirlanir; sarki bitince bekleme olmadan
- * hemen baslar. iOS arka planda beklemeli (await) gecisleri durduruyor. */
 let nxt={from:-1,qi:-1,id:null,url:null};
 function dropNext(){if(nxt.url)try{URL.revokeObjectURL(nxt.url)}catch(e){}nxt={from:-1,qi:-1,id:null,url:null}}
 function pickNext(){
@@ -377,22 +369,30 @@ async function prefetch(){
 }
 async function load(pre){
  const id=q[qi],s=byId(id);if(!s)return;
+ const seq=++loadSeq;
  let u=null;
  if(pre&&pre.id===id&&pre.url)u=pre.url;
  else{
-  try{const b=await tx('blobs','readonly',o=>o.get(id));if(!b)return;u=await srcUrl(b.blob)}catch(e){return}
+  try{const b=await tx('blobs','readonly',o=>o.get(id));if(!b||seq!==loadSeq)return;u=await srcUrl(b.blob)}catch(e){return}
  }
- flush();playId=id;playName=s.name;acc=0;lastT=0;
- if(url&&url!==u)URL.revokeObjectURL(url);
- url=u;au.src=url;
- const pr=au.play();
+ if(seq!==loadSeq){if(u&&u!==url)URL.revokeObjectURL(u);return}
+ await flush();
+ au.pause();
+ playId=id;playName=s.name;acc=0;lastT=0;
+ const old=url;
+ url=u;
+ au.src=url;
+ au.currentTime=0;
+ $('#sk').value=0;fill();$('#t1').textContent='0:00';$('#t2').textContent='0:00';
  const [ar,ti]=parse(s.name);
  has=true;updMini();
  $('#mt').textContent=ti;$('#ft').textContent=ti;$('#fa').textContent=ar;
  paintNow();
  render();
- try{await pr}catch(e){}
- prefetch();
+ au.load();
+ try{await au.play()}catch(e){}
+ if(old&&old!==url&&old!==nxt.url)setTimeout(()=>URL.revokeObjectURL(old),1500);
+ if(seq===loadSeq)prefetch();
 }
 function play(i){dropNext();q=ctx();if(!q.length)return;qi=Math.max(0,Math.min(i,q.length-1));load()}
 const next=()=>{
@@ -405,12 +405,15 @@ const pp=()=>{if(!au.src)return;au.paused?au.play():au.pause()};
 const IC={play:'<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>',pause:'<svg viewBox="0 0 24 24"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>'};
 function icons(){const t=au.paused?IC.play:IC.pause;$('#mp').innerHTML=t;$('#fp').innerHTML=t;if(au.paused)flush();document.body.classList.toggle('paused',au.paused);if('mediaSession' in navigator)navigator.mediaSession.playbackState=au.paused?'paused':'playing'}
 au.onplay=au.onpause=icons;
-au.onended=()=>{if(rep===2){au.currentTime=0;au.play()}else if(!rep&&!shuf&&qi===q.length-1){icons()}else next()};
+au.onended=()=>{
+ if(rep===2){au.currentTime=0;au.play().catch(()=>{});return}
+ if(!rep&&!shuf&&qi===q.length-1){icons();return}
+ setTimeout(()=>next(),0);
+};
 const sk=$('#sk'),fill=()=>sk.style.setProperty('--p',sk.value/10+'%');
 au.ontimeupdate=()=>{const dt=au.currentTime-lastT;if(!au.paused&&!seeking&&dt>0&&dt<2)acc+=dt;lastT=au.currentTime;if(acc>=15)flush();const d=au.duration||0;$('#t1').textContent=fmt(au.currentTime);$('#t2').textContent=fmt(d);if(!seeking&&d){sk.value=au.currentTime/d*1000;fill()}
  try{if(d)navigator.mediaSession.setPositionState({duration:d,position:au.currentTime,playbackRate:1})}catch(e){}};
 sk.oninput=()=>{seeking=true;fill()};sk.onchange=()=>{if(au.duration)au.currentTime=sk.value/1000*au.duration;seeking=false};
-/* iOS, düğmeler çalma başlamadan tanımlanırsa 10 sn atlama gösterebiliyor; her çalmada yeniden tanımlanır */
 function setKeys(){if(!('mediaSession' in navigator))return;const ms=navigator.mediaSession;
  [['play',()=>au.play()],['pause',()=>au.pause()],['seekbackward',null],['seekforward',null],['previoustrack',prev],['nexttrack',next],['seekto',d=>{au.currentTime=d.seekTime}]].forEach(([a,f])=>{try{ms.setActionHandler(a,f)}catch(e){}})}
 setKeys();au.addEventListener('playing',setKeys);
