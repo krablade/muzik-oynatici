@@ -109,6 +109,13 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stro
 .sn small{display:block;color:var(--mut);font-size:12px}
 .sm{color:var(--mut);font-size:13px;flex:none}
 #set .art{width:40px;height:40px}
+/* Plak görünümü: şarkı seçilince yuvarlak olur, çalarken döner */
+.fc,.sl{transition:border-radius .5s}
+body.vinyl .fc,body.vinyl .sl{border-radius:50%}
+body.vinyl .fc{animation:spin 8s linear infinite}
+body.vinyl.paused .fc{animation-play-state:paused}
+body.vinyl .fc::after{content:'';position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle closest-side,#0e0e10 0 6%,#d8d8de 6.5% 8%,rgba(0,0,0,.55) 8.5% 15%,transparent 15.5%),radial-gradient(circle closest-side,transparent 88%,rgba(0,0,0,.45) 89% 100%),repeating-radial-gradient(circle closest-side,transparent 0 3px,rgba(0,0,0,.1) 3px 4px)}
+@keyframes spin{to{rotate:360deg}}
 </style>
 </head>
 <body>
@@ -163,6 +170,7 @@ const ir=id=>art[id]?';image-rendering:auto':'';
 function setArt(id,blob){if(art[id])URL.revokeObjectURL(art[id]);if(blob)art[id]=URL.createObjectURL(blob);else delete art[id]}
 function paintNow(){
  const s=byId(playId),c=cov(s&&s.id,s?s.name:'Müzik');
+ document.body.classList.toggle('vinyl',!!s);
  for(const k of ['#cv','#bk','#mc']){const el=$(k);el.style.backgroundImage=c;el.style.imageRendering=s&&art[s.id]?'auto':''}
  if(s&&'mediaSession' in navigator){const [ar,ti]=parse(s.name);
   navigator.mediaSession.metadata=new MediaMetadata({title:ti,artist:ar||'VexPlayer',artwork:art[s.id]?[{src:art[s.id],sizes:'600x600',type:'image/jpeg'}]:[]})}
