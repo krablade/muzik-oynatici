@@ -119,10 +119,17 @@ body.vinyl .fc::after{content:'';position:absolute;inset:0;border-radius:50%;bac
 #fn{font-size:13px;line-height:1.5;text-align:center;white-space:pre-wrap;overflow-wrap:anywhere;margin:0 0 6px;max-height:4.5em;overflow-y:auto;align-self:stretch;flex:none}
 #fn:empty{display:none}
 .card #nt{font-size:16px;height:110px}
+#bfind{margin-right:auto;width:34px;height:34px;display:grid;place-items:center;border-radius:12px;background:var(--card);flex:none}
+#bfind svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+#sq{display:none;flex:1;min-width:0;height:34px;padding:0 12px;border:1px solid var(--line);border-radius:12px;background:var(--card);font-size:16px;cursor:text}
+body.find #sq{display:block}
+body.find #bfind{margin-right:0;background:var(--acc);color:#111}
+body.find #full{display:none}
+body.find.set #set{display:block}
 </style>
 </head>
 <body>
-<header class="hl"><button class="btn" data-a="add">＋ MP3 ekle</button></header>
+<header class="hl"><button id="bfind" data-a="find" aria-label="Ara"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></button><input type="text" id="sq" placeholder="Listede ara" enterkeyhint="search" autocomplete="off" autocorrect="off" spellcheck="false"><button class="btn" data-a="add">＋ MP3 ekle</button></header>
 <header class="hs"><h1>Ayarlar</h1></header>
 <main id="main">
 <section id="full">
@@ -196,18 +203,25 @@ async function removeArt(ids){
  ids.forEach(id=>setArt(id,null));sel=null;closeSheet();render();paintNow();
 }
 
+/* Arama: büyük/küçük harf ve Türkçe işaretlere bakmaz (cilekes → Çilekeş) */
+let find='';
+const fold=s=>s.toLocaleLowerCase('tr').replace(/ı/g,'i').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+const shown=ids=>{const k=fold(find.trim());return k?ids.filter(id=>fold(byId(id).name).includes(k)):ids};
+$('#sq').oninput=e=>{find=e.target.value;render();main.scrollTo(0,0)};
+$('#sq').onkeydown=e=>{if(e.key==='Enter')e.target.blur()};
+
 function render(){
  const l=curList();if(lid&&!l)lid=null;
- const ids=ctx(),cur=q[qi],lib=$('#lib'),old=$('.chips'),sl=old?old.scrollLeft:0;
+ const all=ctx(),ids=shown(all),cur=q[qi],lib=$('#lib'),old=$('.chips'),sl=old?old.scrollLeft:0;
  const chips=`<div class="chips"><button class="chip${lid?'':' on'}" data-a="pl:">Tümü</button>`+lists.map(x=>`<button class="chip${x.id===lid?' on':''}" data-a="pl:${x.id}">${esc(x.name)}</button>`).join('')+`<button class="chip new" data-a="newlist">＋ Yeni liste</button></div>`;
 
  let acts;
  if(sel)acts=`<button class="btn g" data-a="selall">Tümü</button><button class="btn" data-a="selgo">Listeye ekle (${sel.size})</button>`+(l?`<button class="btn g" data-a="selrm">Çıkar (${sel.size})</button>`:'')+(sel.size?`<button class="btn" data-a="artsel">Kapak seç (${sel.size})</button>`:'')+([...sel].some(x=>art[x])?'<button class="btn g" data-a="artrmsel">Kapağı kaldır</button>':'')+`<button class="btn g" data-a="selx">İptal</button>`;
- else acts=(ids.length?'<button class="btn" data-a="play:0"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>Çal</button>':'')+(l?'<button class="btn g" data-a="addsongs">＋ Şarkı ekle</button>':'')+(ids.length?'<button class="btn g" data-a="selon">Seç</button>':'')+(l?'<button class="btn g" data-a="dellist">Listeyi sil</button>':'');
- const row=(id,i)=>{const s=byId(id),[ar,ti]=parse(s.name);
+ else acts=(ids.length?'<button class="btn" data-a="play:${all.indexOf(ids[0])}"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>Çal</button>':'')+(l?'<button class="btn g" data-a="addsongs">＋ Şarkı ekle</button>':'')+(ids.length?'<button class="btn g" data-a="selon">Seç</button>':'')+(l?'<button class="btn g" data-a="dellist">Listeyi sil</button>':'');
+ const row=id=>{const i=all.indexOf(id),s=byId(id),[ar,ti]=parse(s.name);
   return `<div class="row${id===cur&&!sel?' on':''}"><div class="art" style="background-image:${cov(id,s.name)}${ir(id)}"></div><button class="t" data-a="${sel?'tog:'+id:'play:'+i}">${esc(ti)}${ar?`<small>${esc(ar)}</small>`:''}</button>`+(sel?`<span class="ck${sel.has(id)?' on':''}">${sel.has(id)?'◉':'○'}</span>`:(id===cur?'<i class="eq"></i>':'')+`<button class="more" data-a="more:${id}" aria-label="Daha fazla"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></button>`)+'</div>'};
- const empty=!songs.length?'Henüz şarkı yok.<br>Sağ üstteki “＋ MP3 ekle” ile<br>Dosyalar’dan şarkı seçebilirsin.':'Bu liste boş.<br>“＋ Şarkı ekle” ile kütüphanenden<br>şarkı seçebilirsin.';
- lib.innerHTML=chips+`<div class="acts">${acts}</div><div class="lh">${l?esc(l.name):'Tüm şarkılar'} · ${ids.length} şarkı</div><div class="lc">`+(ids.length?ids.map(row).join(''):`<div class="empty">${empty}</div>`)+'</div>';
+ const empty=find.trim()&&all.length?'Aramana uyan şarkı yok.':!songs.length?'Henüz şarkı yok.<br>Sağ üstteki “＋ MP3 ekle” ile<br>Dosyalar’dan şarkı seçebilirsin.':'Bu liste boş.<br>“＋ Şarkı ekle” ile kütüphanenden<br>şarkı seçebilirsin.';
+ lib.innerHTML=chips+`<div class="acts">${acts}</div><div class="lh">${l?esc(l.name):'Tüm şarkılar'} · ${ids.length} ${find.trim()?'sonuç':'şarkı'}</div><div class="lc">`+(ids.length?ids.map(row).join(''):`<div class="empty">${empty}</div>`)+'</div>';
  $('.chips').scrollLeft=sl;
 
 }
@@ -447,8 +461,9 @@ document.addEventListener('click',async e=>{
  if(a==='add')$('#fi').click();
  else if(a==='pl'){sel=null;lid=v||null;render()}
  else if(a==='play')play(+v);
+ else if(a==='find'){const on=document.body.classList.toggle('find');find='';$('#sq').value='';if(!on)$('#sq').blur();render();main.scrollTo(0,0)}
  else if(a==='pp')pp();else if(a==='next')next();else if(a==='prev')prev();
- else if(a==='top'){if(tabv!=='lib')showTab('lib');main.scrollTo({top:0,behavior:'smooth'})}
+ else if(a==='top'){if(document.body.classList.contains('find')){document.body.classList.remove('find');find='';$('#sq').value='';render()}if(tabv!=='lib')showTab('lib');main.scrollTo({top:0,behavior:'smooth'})}
  else if(a==='shuf'){shuf=!shuf;$('#bsh').classList.toggle('on',shuf);if(has)prefetch()}
  else if(a==='rep'){rep=(rep+1)%3;const b=$('#brp');b.classList.toggle('on',rep>0);b.classList.toggle('one',rep===2);if(has)prefetch()}
  else if(a==='newlist'){sheet('<h3>Yeni liste</h3><input type="text" id="ln" placeholder="Liste adı" maxlength="60"><button class="btn" data-a="savelist">Kaydet</button>')}
@@ -480,7 +495,7 @@ document.addEventListener('click',async e=>{
  else if(a==='selon'){sel=new Set();render()}
  else if(a==='selx'){sel=null;render()}
  else if(a==='tog'){sel.has(v)?sel.delete(v):sel.add(v);render()}
- else if(a==='selall'){const ids=ctx();sel=sel.size===ids.length?new Set():new Set(ids);render()}
+ else if(a==='selall'){const ids=shown(ctx()),tam=ids.every(x=>sel.has(x));ids.forEach(x=>tam?sel.delete(x):sel.add(x));render()}
  else if(a==='selgo'){if(sel.size){pend=[...sel];pickSheet()}}
  else if(a==='selrm'){if(l&&sel.size){l.ids=l.ids.filter(x=>!sel.has(x));await saveList(l);sel=null;render()}}
  else if(a==='addsongs'){chk=new Set();ckSheet()}
