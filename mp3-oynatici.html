@@ -376,7 +376,7 @@ async function load(pre){
   try{const b=await tx('blobs','readonly',o=>o.get(id));if(!b||seq!==loadSeq)return;u=await srcUrl(b.blob)}catch(e){return}
  }
  if(seq!==loadSeq){if(u&&u!==url)URL.revokeObjectURL(u);return}
- await flush();
+ flush().catch(()=>{});
  au.pause();
  playId=id;playName=s.name;acc=0;lastT=0;
  const old=url;
@@ -401,7 +401,17 @@ const next=()=>{
  dropNext();qi=pickNext();load();
 };
 const prev=()=>{if(!q.length)return;if(au.currentTime>3){au.currentTime=0;return}dropNext();qi=(qi-1+q.length)%q.length;load()};
-const pp=()=>{if(!au.src)return;au.paused?au.play():au.pause()};
+/* iOS: kulaklık çıkınca ses yolu kopabiliyor; sayaç ilerler ama ses gelmez.
+ * Bu yüzden her devam ettirmede kaynak baştan bağlanır. Arka planda çalışması için hiç await yok. */
+function resume(){
+ if(!url||!au.paused)return;
+ const t=au.ended?0:au.currentTime,seq=loadSeq;
+ au.src=url;au.load();
+ if(t>0){au.currentTime=t;au.addEventListener('loadedmetadata',()=>{if(seq===loadSeq&&Math.abs(au.currentTime-t)>1)au.currentTime=t},{once:true})}
+ au.play().catch(()=>{});
+}
+try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+const pp=()=>{if(!au.src)return;au.paused?resume():au.pause()};
 const IC={play:'<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>',pause:'<svg viewBox="0 0 24 24"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>'};
 function icons(){const t=au.paused?IC.play:IC.pause;$('#mp').innerHTML=t;$('#fp').innerHTML=t;if(au.paused)flush();document.body.classList.toggle('paused',au.paused);if('mediaSession' in navigator)navigator.mediaSession.playbackState=au.paused?'paused':'playing'}
 au.onplay=au.onpause=icons;
@@ -415,7 +425,7 @@ au.ontimeupdate=()=>{const dt=au.currentTime-lastT;if(!au.paused&&!seeking&&dt>0
  try{if(d)navigator.mediaSession.setPositionState({duration:d,position:au.currentTime,playbackRate:1})}catch(e){}};
 sk.oninput=()=>{seeking=true;fill()};sk.onchange=()=>{if(au.duration)au.currentTime=sk.value/1000*au.duration;seeking=false};
 function setKeys(){if(!('mediaSession' in navigator))return;const ms=navigator.mediaSession;
- [['play',()=>au.play()],['pause',()=>au.pause()],['seekbackward',null],['seekforward',null],['previoustrack',prev],['nexttrack',next],['seekto',d=>{au.currentTime=d.seekTime}]].forEach(([a,f])=>{try{ms.setActionHandler(a,f)}catch(e){}})}
+ [['play',resume],['pause',()=>au.pause()],['seekbackward',null],['seekforward',null],['previoustrack',prev],['nexttrack',next],['seekto',d=>{au.currentTime=d.seekTime}]].forEach(([a,f])=>{try{ms.setActionHandler(a,f)}catch(e){}})}
 setKeys();au.addEventListener('playing',setKeys);
 
 let adding=false;
